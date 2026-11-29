@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local settings and passwords
+.env
+
+# Local databases and logs
+*.db
+*.sqlite3
+*.log
+
+# Local data (sample data can be committed)
+data/*
+!data/sample/
+
+# Editor and system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
