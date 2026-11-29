@@ -11,7 +11,7 @@ from armenia_rentals.validators import (
 
 class ArmeniaRentalsPipeline:
 
-    def process_item(self, item, spider):
+    def process_item(self, item, spider=None):
         adapter = ItemAdapter(item)
 
         # Normalize numeric fields
