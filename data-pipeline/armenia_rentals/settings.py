@@ -87,3 +87,32 @@ DOWNLOAD_DELAY = 1
 DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS = True
 FEED_EXPORT_ENCODING = "utf-8"
 FEED_MODE = "create"
+
+
+BOT_NAME = "armenia_rentals"
+
+SPIDER_MODULES = ["armenia_rentals.spiders"]
+NEWSPIDER_MODULE = "armenia_rentals.spiders"
+
+ROBOTSTXT_OBEY = True
+
+# Conservative crawling
+CONCURRENT_REQUESTS_PER_DOMAIN = 1
+DOWNLOAD_DELAY = 2
+
+# Adaptive request throttling
+AUTOTHROTTLE_ENABLED = True
+AUTOTHROTTLE_START_DELAY = 5
+AUTOTHROTTLE_MAX_DELAY = 60
+AUTOTHROTTLE_TARGET_CONCURRENCY = 1.0
+AUTOTHROTTLE_DEBUG = True
+
+# Encoding
+FEED_EXPORT_ENCODING = "utf-8"
+
+# Avoid overwriting existing export files
+FEED_MODE = "create"
+
+ITEM_PIPELINES = {
+    "armenia_rentals.pipelines.ArmeniaRentalsPipeline": 300,
+}
