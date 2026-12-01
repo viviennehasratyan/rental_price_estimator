@@ -27,6 +27,23 @@ def parse_price(value: Any) -> int | None:
     return price
 
 
+
+def parse_currency(value: Any) -> str | None:
+    if value is None:
+        return None
+
+    text = str(value).strip().upper()
+
+    if "AMD" in text or "֏" in text or "ԴՐԱՄ" in text:
+        return "AMD"
+
+    if "USD" in text or "$" in text:
+        return "USD"
+
+    return None
+
+
+
 def parse_area(value: Any) -> float | None:
     """Extract a positive property area in square meters."""
     if value is None:

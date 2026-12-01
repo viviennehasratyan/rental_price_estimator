@@ -5,6 +5,7 @@ from armenia_rentals.validators import (
     parse_price,
     parse_area,
     parse_integer,
+    parse_currency,
 )
 
 
@@ -33,8 +34,20 @@ class TestValidators(unittest.TestCase):
         self.assertIsNone(parse_integer("unknown"))
 
     def test_rejects_negative_area(self):
-      with self.assertRaises(ValueError):
-        parse_area("-65 m²")
+        with self.assertRaises(ValueError):
+            parse_area("-65 m²")
+
+    def test_parse_amd_currency(self):
+        self.assertEqual(parse_currency("250,000 AMD"), "AMD")
+
+    def test_parse_usd_currency(self):
+        self.assertEqual(parse_currency("$900"), "USD")
+
+    def test_unknown_currency(self):
+        self.assertIsNone(parse_currency("250,000"))
+
+    def test_missing_currency(self):
+        self.assertIsNone(parse_currency(None))
 
 
 if __name__ == "__main__":

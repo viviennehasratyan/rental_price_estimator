@@ -29,3 +29,4 @@ class ArmeniaRentalsItem(scrapy.Item):
     # Collection metadata
     published_at = scrapy.Field()
     scraped_at = scrapy.Field()
+    original_price = scrapy.Field()
