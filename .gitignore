@@ -1,67 +1,23 @@
-
-# Environment variables and secrets
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-
 # Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
 .venv/
-venv/
-env/
+__pycache__/
+*.pyc
+.pytest_cache/
 
-# Jupyter
-.ipynb_checkpoints/
+# Local settings and passwords
+.env
 
-# Frontend / Node
-node_modules/
-dist/
-build/
-.next/
-coverage/
+# Local databases and logs
+*.db
+*.sqlite3
+*.log
 
-# Terraform
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
-crash.log
-crash.*.log
-*.tfvars
-!example.tfvars
+# Local data (sample data can be committed)
+data/*
+!data/sample/
 
-# IDEs
+# Editor and system files
 .idea/
 .vscode/
 .DS_Store
-
-# Logs
-*.log
-
-# Data artifacts
-data/raw/
-data/processed/
-*.parquet
-
-# Raw collected datasets
-data/raw/
-
-# Local scraping outputs
-scraping/output/
-scraping/logs/
-
-# Python environments and caches
-.venv/
-__pycache__/
-.pytest_cache/
-
-# Private scraping test fixtures
-scraping/tests/fixtures/bnakaran/
-scraping/tests/fixtures/estate/
+Thumbs.db
