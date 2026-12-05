@@ -65,3 +65,9 @@ __pycache__/
 # Private scraping test fixtures
 scraping/tests/fixtures/bnakaran/
 scraping/tests/fixtures/estate/
+
+
+# List.am collector
+data-pipeline/listam-collector/.venv/
+data-pipeline/listam-collector/output/*.csv
+data-pipeline/listam-collector/__pycache__/
