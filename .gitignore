@@ -71,3 +71,7 @@ scraping/tests/fixtures/estate/
 data-pipeline/listam-collector/.venv/
 data-pipeline/listam-collector/output/*.csv
 data-pipeline/listam-collector/__pycache__/
+
+# Rental datasets — keep local, never commit
+output/*.csv
+output/*.tmp
