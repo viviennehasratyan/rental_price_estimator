@@ -11,17 +11,6 @@ from cleaning.normalizer import normalize_all
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
 
-EXCLUDED_LISTINGS = {
-    ("bnakaran", "73132"),
-    ("bnakaran", "101878"),
-    ("bnakaran", "111560"),
-    ("bnakaran", "109508"),
-    ("estate", "118041"),
-    ("bnakaran", "73131"),
-    ("estate", "73131"),
-    ("estate", "82205"),
-    ("estate", "49418"),
-}
 
 VALID_RENTAL_PERIODS = {
     "daily", "weekly", "monthly", "yearly"
@@ -326,40 +315,23 @@ def main():
     normalized_records, issues = normalize_all(raw_records)
 
     # 3. Classify records.
+        # 3. Classify records based on validation.
     clean_records = []
     review_records = []
     excluded_records = []
     master_records = []
 
     for record in normalized_records:
-        key = (
-            record.get("source_file"),
-            str(record.get("external_id"))
-        )
+        problems = validate_record(record)
 
-        if key in EXCLUDED_LISTINGS:
-            classification = "excluded"
-            record["exclusion_reason"] = (
-                "unresolved_rental_period"
-                if key in {
-                    ("estate", "118041"),
-                    ("bnakaran", "73131"),
-                }
-                else "incorrectly_scraped_sale_listing"
-            )
-            excluded_records.append(record)
-
+        if problems:
+            classification = "review"
+            record["review_reasons"] = "|".join(problems)
+            review_records.append(record)
         else:
-            problems = validate_record(record)
-
-            if problems:
-                classification = "review"
-                record["review_reasons"] = "|".join(problems)
-                review_records.append(record)
-            else:
-                classification = "clean"
-                record["review_reasons"] = None
-                clean_records.append(record)
+            classification = "clean"
+            record["review_reasons"] = None
+            clean_records.append(record)
 
         master_record = record.copy()
         master_record["processing_status"] = classification

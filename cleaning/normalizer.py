@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 # --------------------------------------------------
 
 DISTRICT_MAPPING = {
+    # Armenian names
     "Աջափնյակ": "Ajapnyak",
     "Արաբկիր": "Arabkir",
     "Դավթաշեն": "Davtashen",
@@ -16,8 +17,41 @@ DISTRICT_MAPPING = {
     "Քանաքեռ-Զեյթուն": "Kanaker-Zeytun",
     "Մեծ Կենտրոն": "Kentron",
     "Փոքր Կենտրոն": "Kentron",
+    "Կենտրոն": "Kentron",
+    "Ավան": "Avan",
+    "Շենգավիթ": "Shengavit",
+    "Էրեբունի": "Erebuni",
+    "Նորք-Մարաշ": "Nork-Marash",
+    "Նուբարաշեն": "Nubarashen",
+
+    # Already normalized English names
+    "Ajapnyak": "Ajapnyak",
+    "Arabkir": "Arabkir",
+    "Davtashen": "Davtashen",
+    "Malatia-Sebastia": "Malatia-Sebastia",
+    "Nor Nork": "Nor Nork",
+    "Kanaker-Zeytun": "Kanaker-Zeytun",
+    "Kentron": "Kentron",
+    "Avan": "Avan",
+    "Shengavit": "Shengavit",
+    "Erebuni": "Erebuni",
+    "Nork-Marash": "Nork-Marash",
+    "Nubarashen": "Nubarashen",
 }
 
+# --------------------------------------------------
+# DISTRICT NORMALIZATION
+# --------------------------------------------------
+
+def normalize_district(raw_district):
+    """Normalize exact Yerevan district names only."""
+
+    raw_district = clean_text(raw_district)
+
+    if not raw_district:
+        return None
+
+    return DISTRICT_MAPPING.get(raw_district)
 
 # --------------------------------------------------
 # ARMENIAN MONTH MAPPING
@@ -47,6 +81,16 @@ PROPERTY_TYPE_MAPPING = {
     "Բնակարան վարձակալություն": "APARTMENT",
     "Բնակարան վաճառք": "APARTMENT",
     "Վարձով բնակարաններ": "APARTMENT",
+    "APARTMENT": "APARTMENT",
+    "apartment": "APARTMENT",
+    "HOUSE": "HOUSE",
+    "house": "HOUSE",
+    "TOWNHOUSE": "TOWNHOUSE",
+    "townhouse": "TOWNHOUSE",
+    "COMMERCIAL": "COMMERCIAL",
+    "commercial": "COMMERCIAL",
+    "LAND": "LAND",
+    "land": "LAND", 
 }
 
 
@@ -58,6 +102,10 @@ TRANSACTION_TYPE_MAPPING = {
     "Բնակարան վարձակալություն": "rent",
     "Բնակարան վաճառք": "sale",
     "Վարձակալություն": "rent",
+    "rent": "rent",
+    "sale": "sale",
+    "RENT": "rent",
+    "SALE": "sale",
 }
 
 
@@ -236,13 +284,11 @@ def to_boolean(value):
 # RENTAL PERIOD NORMALIZATION
 # --------------------------------------------------
 
+
 def normalize_rental_period(raw_period, description=None):
     """
-    Normalize rental period.
-
-    If the source does not provide a rental period,
-    check whether the original description explicitly
-    mentions daily rental.
+    Normalize rental period using the explicit source value
+    or rental-period terms in the original description.
     """
 
     raw_period = clean_text(raw_period)
@@ -258,26 +304,13 @@ def normalize_rental_period(raw_period, description=None):
     description = clean_text(description)
 
     if description:
-        description_lower = description.lower()
+        text = description.lower()
 
-        daily_indicators = [
-            "օրավարձով",
-            "օրական",
-        ]
+        for keyword, period in RENTAL_PERIOD_MAPPING.items():
+            if keyword in text:
+                return period, "rental_period_extracted_from_description"
 
-        if any(
-            indicator in description_lower
-            for indicator in daily_indicators
-        ):
-            return "daily", (
-                "rental_period_inferred_from_description"
-            )
-
-    if raw_period:
-        return None, "unmapped_rental_period"
-
-    return None, None
-
+    return None, "missing_or_unrecognized_rental_period"
 
 # --------------------------------------------------
 # RECORD NORMALIZATION
@@ -323,7 +356,7 @@ def normalize_record(record):
 
     raw_district = clean_text(record.get("district"))
 
-    cleaned["district"] = DISTRICT_MAPPING.get(
+    cleaned["district"] = normalize_district(
         raw_district
     )
 
@@ -363,7 +396,7 @@ def normalize_record(record):
     cleaned["rental_period"], period_issue = (
         normalize_rental_period(
             raw_period,
-            record.get("description")
+            record.get("description") or record.get("raw_text")
         )
     )
 
@@ -402,6 +435,28 @@ def normalize_record(record):
         "year_built",
     ]:
         cleaned[field] = to_integer(record.get(field))
+
+
+    # Studio room-count inference.
+
+    if cleaned["rooms"] is None:
+
+        text_to_check = " ".join(
+            str(record.get(field) or "")
+            for field in [
+                "title",
+                "description",
+                "raw_text",
+            ]
+        ).lower()
+
+        if "ստուդիա" in text_to_check:
+
+            cleaned["rooms"] = 1
+
+            issues.append(
+                "rooms_inferred_from_studio_text"
+            )
 
     # Boolean fields.
 

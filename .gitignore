@@ -65,3 +65,4 @@ __pycache__/
 # Private scraping test fixtures
 scraping/tests/fixtures/bnakaran/
 scraping/tests/fixtures/estate/
+models/*.joblib
