@@ -76,3 +76,6 @@ data-pipeline/listam-collector/__pycache__/
 output/*.csv
 output/*.tmp
 backups/
+
+# Trained model artifacts (kept locally for now)
+models/
