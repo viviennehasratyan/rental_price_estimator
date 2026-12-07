@@ -3,7 +3,7 @@ import csv
 import os
 import subprocess
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import psycopg
@@ -12,9 +12,12 @@ import psycopg
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "processed"
 
-SOURCE_IDS = {
-    "bnakaran": 3,
-    "estate": 2,
+SOURCE_NAMES = {
+    "list": "List.am",
+    "estate": "Estate.am",
+    "bnakaran": "Bnakaran.com",
+    "kvartal": "Kvartal.am",
+    "wse": "WSE.am",
 }
 
 PROPERTY_TYPE_IDS = {
@@ -26,7 +29,7 @@ PROPERTY_TYPE_IDS = {
 }
 
 DISTRICT_IDS = {
-    "Ajapnyk": 1,
+    "Ajapnyak": 1,
     "Arabkir": 2,
     "Avan": 3,
     "Davtashen": 4,
@@ -68,7 +71,11 @@ def number(value):
 
 def integer(value):
     value = clean(value)
-    return int(value) if value else None
+
+    if not value:
+        return None
+
+    return int(Decimal(value))
 
 
 def boolean(value):
@@ -103,6 +110,7 @@ def area_in_sqm(value, unit):
 
 def plain_url(value):
     value = clean(value)
+
     if not value:
         raise ValueError("Listing has no URL")
 
@@ -114,6 +122,25 @@ def plain_url(value):
 
     return value
 
+
+def parse_image_urls(value):
+    value = clean(value)
+
+    if not value:
+        return []
+
+    if value.startswith("[") and "](" in value and value.endswith(")"):
+        value = value[1:value.index("](")]
+
+    urls = []
+
+    for item in value.split("|"):
+        url = item.strip()
+
+        if url.startswith(("https://", "http://")):
+            urls.append(url)
+
+    return list(dict.fromkeys(urls))
 
 def get_database_settings():
     def container_env(name):
@@ -132,13 +159,11 @@ def get_database_settings():
 
 
 def main():
-    listings = read_csv("listings_clean.csv")
-    photos = read_csv("listing_photos.csv")
-    amenities = read_csv("listing_amenities.csv")
+    listings = read_csv("yerevan_rentals_modeling.csv")
 
-    if len(listings) != 116:
+    if len(listings) != 14949:
         raise ValueError(
-            f"Expected 116 clean listings, found {len(listings)}"
+            f"Expected 14949 clean listings, found {len(listings)}"
         )
 
     settings = get_database_settings()
@@ -163,12 +188,14 @@ def main():
                 for amenity_id, code in cur.fetchall()
             }
 
+            import_timestamp = datetime.now(timezone.utc)
+
             for row in listings:
                 source_file = row["source_file"]
                 external_id = row["external_id"]
                 key = (source_file, external_id)
 
-                if source_file not in SOURCE_IDS:
+                if source_file not in SOURCE_NAMES:
                     raise ValueError(f"Unknown source: {source_file}")
 
                 if row["property_type"] not in PROPERTY_TYPE_IDS:
@@ -176,11 +203,23 @@ def main():
                         f"Unknown property type: {row['property_type']}"
                     )
 
-                source_id = SOURCE_IDS[source_file]
+                cur.execute(
+                    "SELECT source_id FROM sources WHERE name = %s",
+                    (SOURCE_NAMES[source_file],)
+                )
+
+                result = cur.fetchone()
+
+                if result is None:
+                    raise ValueError(
+                        f"Source not found in database: {SOURCE_NAMES[source_file]}"
+                    )
+
+                source_id = result[0]
                 scraped_at = parse_date(row["scraped_at"])
 
                 if scraped_at is None:
-                    raise ValueError(f"Missing scrape date: {key}")
+                    scraped_at = import_timestamp
 
                 # Reuse an existing listing if this script is rerun.
                 cur.execute(
@@ -330,16 +369,24 @@ def main():
                 listing_ids[key] = listing_id
 
                 # Insert price observation.
-                price_status = clean(row["price_status"]) or "not_provided"
-                amount = number(row["price_amount"])
-                currency = clean(row["currency"])
+                price_status = clean(row["price_status"])
+
+                original_amount = number(row["price_amount_original"])
+                original_currency = clean(row["currency_original"])
+
+                if original_amount is None or original_currency is None:
+                    raise ValueError(f"Missing original price: {key}")
+
+                if not price_status:
+                    price_status = "specified"
+
+                amount = original_amount
+                currency = original_currency
 
                 if price_status == "specified" and (
                     amount is None or currency is None
                 ):
-                    raise ValueError(
-                        f"Specified price is incomplete: {key}"
-                    )
+                    raise ValueError(f"Specified price is incomplete: {key}")
 
                 if price_status != "specified":
                     amount = None
@@ -352,9 +399,12 @@ def main():
                         price_status,
                         amount,
                         currency_code,
+                        amount_amd,
+                        exchange_rate,
+                        exchange_rate_date,
                         observed_at
                     )
-                    VALUES (%s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (listing_id, observed_at) DO NOTHING
                     """,
                     (
@@ -362,6 +412,9 @@ def main():
                         price_status,
                         amount,
                         currency,
+                        number(row["price_amount"]) if price_status == "specified" else None,
+                        number(row["exchange_rate_to_amd"]) if price_status == "specified" else None,
+                        parse_date(row["exchange_rate_date"]) if price_status == "specified" else None,
                         scraped_at,
                     )
                 )
@@ -369,60 +422,62 @@ def main():
                 inserted_prices += cur.rowcount
 
             # Insert photos belonging to retained listings only.
-            clean_by_key = {
-                (r["source_file"], r["external_id"]): r
-                for r in listings
-            }
-
-            for photo in photos:
-                key = (photo["source_file"], photo["external_id"])
+            for row in listings:
+                key = (row["source_file"], row["external_id"])
 
                 if key not in listing_ids:
                     continue
 
                 listing_id = listing_ids[key]
-                original = clean_by_key[key]
-                image_url = clean(photo["image_url"])
+                image_urls = parse_image_urls(row["image_urls"])
+                positions = (row["image_positions"] or "").split("|")
 
-                if not image_url:
-                    continue
+                primary_url = clean(row["primary_image_url"]) or ""
+                if primary_url.startswith("[") and "](" in primary_url:
+                    primary_url = primary_url[1:primary_url.index("](")]
 
-                primary_url = clean(original["primary_image_url"])
-                is_primary = image_url == primary_url
-
-                cur.execute(
-                    """
-                    INSERT INTO listing_photos (
-                        listing_id,
-                        image_url,
-                        display_order,
-                        is_primary,
-                        first_seen_at
+                for index, image_url in enumerate(image_urls):
+                    display_order = (
+                        integer(positions[index])
+                        if index < len(positions)
+                        else index + 1
                     )
-                    VALUES (%s, %s, %s, %s, %s)
-                    ON CONFLICT (listing_id, image_url) DO NOTHING
-                    """,
-                    (
-                        listing_id,
-                        image_url,
-                        integer(photo["display_order"]),
-                        is_primary,
-                        parse_date(original["scraped_at"]),
+
+                    is_primary = image_url == primary_url
+
+                    cur.execute(
+                        """
+                        INSERT INTO listing_photos (
+                            listing_id,
+                            image_url,
+                            display_order,
+                            is_primary,
+                            first_seen_at
+                        )
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (listing_id, image_url) DO NOTHING
+                        """,
+                        (
+                            listing_id,
+                            image_url,
+                            display_order,
+                            is_primary,
+                            parse_date(row["scraped_at"]) or import_timestamp,
+                        )
                     )
-                )
 
-                inserted_photos += cur.rowcount
+                    inserted_photos += cur.rowcount
 
-            # Insert only amenities that have an exact known mapping.
-            for item in amenities:
-                key = (item["source_file"], item["external_id"])
+            # Insert amenities directly from the unified modeling dataset.
+            for row in listings:
+                key = (row["source_file"], row["external_id"])
 
                 if key not in property_ids:
                     continue
 
                 property_id = property_ids[key]
 
-                for raw_amenity in (item["amenity_raw"] or "").split("|"):
+                for raw_amenity in (row["amenities"] or "").split("|"):
                     code = AMENITY_MAP.get(raw_amenity.strip())
 
                     if code is None or code not in amenity_ids:
@@ -430,10 +485,7 @@ def main():
 
                     cur.execute(
                         """
-                        INSERT INTO property_amenities (
-                            property_id,
-                            amenity_id
-                        )
+                        INSERT INTO property_amenities (property_id, amenity_id)
                         VALUES (%s, %s)
                         ON CONFLICT DO NOTHING
                         """,

@@ -66,3 +66,5 @@ __pycache__/
 scraping/tests/fixtures/bnakaran/
 scraping/tests/fixtures/estate/
 models/*.joblib
+
+backups/
