@@ -136,6 +136,7 @@ RENTAL_PERIOD_MAPPING = {
 AREA_UNIT_MAPPING = {
     "ք.մ.": "sqm",
     "մ2": "sqm",
+    "sqm": "sqm",
 }
 
 

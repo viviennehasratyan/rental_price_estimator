@@ -18,6 +18,12 @@ RAW_FILES = {
         PROJECT_ROOT
         / "data/raw/list/listam_apartments.csv"
     ),
+    "wse": (
+        PROJECT_ROOT / "data/raw/wse/wse_yerevan_rentals.csv"
+    ),
+    "kvartal": (
+        PROJECT_ROOT / "data/raw/kvartal/yerevan_rentals_handoff.csv"
+    ),
 }
 
 
@@ -46,6 +52,10 @@ def load_csv(file_path: Path, source_name: str) -> list[dict]:
 
         for row in reader:
             row["source_file"] = source_name
+
+            if source_name == "kvartal" and row.get("source") != "kvartal.am":
+                continue
+
             records.append(row)
 
     return records

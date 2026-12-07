@@ -19,6 +19,7 @@ def run_pipeline():
 
     # 4. Convert normalized records to a DataFrame
     df = pd.DataFrame(normalized_records)
+    all_records_df = df.copy()
 
     # 5. Keep listings from Yerevan's 12 administrative districts only.
     YEREVAN_DISTRICTS = {
@@ -264,8 +265,14 @@ def run_pipeline():
     import os
     os.makedirs(output_dir, exist_ok=True)
 
-    df.to_csv(
+    all_records_df.to_csv(
         f"{output_dir}/all_sources_normalized.csv",
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+    df.to_csv(
+        f"{output_dir}/yerevan_rentals_modeling.csv",
         index=False,
         encoding="utf-8-sig"
     )

@@ -109,6 +109,31 @@ def adapt_record(record):
                 record.get("raw_text")
             ),
         })
+    elif source in {"wse", "kvartal"}:
+        adapted.update({
+            "price_amount": record.get("price"),
+            "price_original_text": record.get("original_price"),
+            "area_value": record.get("area_sqm"),
+            "area_unit": "sqm",
+            "rental_period": record.get("price_period"),
+            "property_type": (
+                record.get("property_type") or ""
+            ).upper() or None,
+            "transaction_type": record.get("transaction_type"),
+            "district": record.get("district"),
+            "address": record.get("address"),
+            "description": record.get("description"),
+            "currency": record.get("currency"),
+            "rooms": record.get("rooms"),
+            "floor": record.get("floor"),
+            "total_floors": record.get("total_floors"),
+            "latitude": record.get("latitude"),
+            "longitude": record.get("longitude"),
+            "published_at": record.get("published_at"),
+            "scraped_at": record.get("scraped_at"),
+            "listing_url": record.get("listing_url"),
+            "external_id": record.get("external_id"),
+        })
 
     return adapted
 
