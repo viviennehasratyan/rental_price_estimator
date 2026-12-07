@@ -405,7 +405,7 @@ def normalize_website_record(record):
     else:
         cleaned["price_amount"] = None
         cleaned["currency"] = None
-        cleaned["price_status"] = None
+        cleaned["price_status"] = "not_provided"
         issues.append("currency_unmapped")
 
     # Area is already provided in square metres.
@@ -444,7 +444,7 @@ def normalize_website_record(record):
     cleaned["address"] = clean_text(record.get("address"))
     cleaned["description"] = clean_text(record.get("description"))
     cleaned["title"] = clean_text(record.get("title"))
-    cleaned["status"] = clean_text(record.get("status"))
+    cleaned["status"] = clean_text(record.get("status")) or "unknown"
     cleaned["construction_type"] = None
     cleaned["year_built"] = None
     cleaned["is_new_build"] = None
