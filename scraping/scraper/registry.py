@@ -1,13 +1,21 @@
-"""All available website adapters, keyed by the --source name."""
+"""Registry of supported rental listing sources."""
 
 from __future__ import annotations
 
 from scraper.adapters.bnakaran import BnakaranScraper
-from scraper.adapters.demo import DemoScraper
 from scraper.adapters.estate import EstateScraper
-from scraper.adapters.myrealty import MyRealtyScraper
+from scraper.adapters.kvartal import KvartalScraper
+from scraper.adapters.list import ListScraper
+from scraper.adapters.wse import WSEScraper
 from scraper.base import BaseScraper
 
 SCRAPERS: dict[str, type[BaseScraper]] = {
-    scraper.name: scraper for scraper in (BnakaranScraper, DemoScraper, EstateScraper, MyRealtyScraper)
+    scraper.name: scraper
+    for scraper in (
+        BnakaranScraper,
+        EstateScraper,
+        KvartalScraper,
+        ListScraper,
+        WSEScraper,
+    )
 }

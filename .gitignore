@@ -75,3 +75,7 @@ data-pipeline/listam-collector/__pycache__/
 # Rental datasets — keep local, never commit
 output/*.csv
 output/*.tmp
+backups/
+
+# Trained model artifacts (kept locally for now)
+models/

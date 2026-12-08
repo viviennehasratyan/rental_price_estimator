@@ -1,0 +1,514 @@
+
+import csv
+import os
+import subprocess
+from pathlib import Path
+from datetime import datetime, timezone
+from decimal import Decimal
+
+import psycopg
+
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "processed"
+
+SOURCE_NAMES = {
+    "list": "List.am",
+    "estate": "Estate.am",
+    "bnakaran": "Bnakaran.com",
+    "kvartal": "Kvartal.am",
+    "wse": "WSE.am",
+}
+
+PROPERTY_TYPE_IDS = {
+    "APARTMENT": 1,
+    "HOUSE": 2,
+    "TOWNHOUSE": 3,
+    "COMMERCIAL": 4,
+    "LAND": 5,
+}
+
+DISTRICT_IDS = {
+    "Ajapnyak": 1,
+    "Arabkir": 2,
+    "Avan": 3,
+    "Davtashen": 4,
+    "Erebuni": 5,
+    "Kentron": 6,
+    "Malatia-Sebastia": 7,
+    "Nor Nork": 8,
+    "Nork-Marash": 9,
+    "Nubarashen": 10,
+    "Shengavit": 11,
+    "Kanaker-Zeytun": 12,
+}
+
+AMENITY_MAP = {
+    "Վերելակ": "ELEVATOR",
+    "Անվտանգության ծառ.": "SECURITY",
+    "Լողավազան": "POOL",
+    "Ինտերնետ": "INTERNET",
+}
+
+
+def read_csv(filename):
+    path = DATA / filename
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def clean(value):
+    if value is None:
+        return None
+    value = str(value).strip()
+    return value or None
+
+
+def number(value):
+    value = clean(value)
+    return Decimal(value) if value else None
+
+
+def integer(value):
+    value = clean(value)
+
+    if not value:
+        return None
+
+    return int(Decimal(value))
+
+
+def boolean(value):
+    value = clean(value)
+    if value is None:
+        return None
+    return value.lower() in ("true", "1", "yes")
+
+
+def parse_date(value):
+    value = clean(value)
+    if not value:
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def area_in_sqm(value, unit):
+    amount = number(value)
+    if amount is None:
+        return None
+
+    unit = (clean(unit) or "").lower()
+
+    if unit in ("sqm", "m2", "sq_m"):
+        return amount
+
+    if unit in ("sqft", "sq_ft"):
+        return amount * Decimal("0.092903")
+
+    return None
+
+
+def plain_url(value):
+    value = clean(value)
+
+    if not value:
+        raise ValueError("Listing has no URL")
+
+    if value.startswith("[") and "](" in value and value.endswith(")"):
+        value = value[1:value.index("](")]
+
+    if not value.startswith(("https://", "http://")):
+        raise ValueError(f"Invalid listing URL: {value}")
+
+    return value
+
+
+def parse_image_urls(value):
+    value = clean(value)
+
+    if not value:
+        return []
+
+    if value.startswith("[") and "](" in value and value.endswith(")"):
+        value = value[1:value.index("](")]
+
+    urls = []
+
+    for item in value.split("|"):
+        url = item.strip()
+
+        if url.startswith(("https://", "http://")):
+            urls.append(url)
+
+    return list(dict.fromkeys(urls))
+
+def get_database_settings():
+    def container_env(name):
+        return subprocess.check_output(
+            ["docker", "compose", "exec", "-T", "db", "printenv", name],
+            text=True
+        ).strip()
+
+    return {
+        "host": "127.0.0.1",
+        "port": 5432,
+        "dbname": os.getenv("DB_NAME") or container_env("POSTGRES_DB"),
+        "user": os.getenv("DB_USER") or container_env("POSTGRES_USER"),
+        "password": os.getenv("DB_PASSWORD") or container_env("POSTGRES_PASSWORD"),
+    }
+
+
+def main():
+    listings = read_csv("yerevan_rentals_modeling.csv")
+
+    if len(listings) != 14949:
+        raise ValueError(
+            f"Expected 14949 clean listings, found {len(listings)}"
+        )
+
+    settings = get_database_settings()
+
+    inserted_listings = 0
+    inserted_properties = 0
+    inserted_locations = 0
+    inserted_prices = 0
+    inserted_photos = 0
+    inserted_amenities = 0
+
+    listing_ids = {}
+    property_ids = {}
+
+    with psycopg.connect(**settings) as conn:
+        with conn.cursor() as cur:
+
+            # Load actual amenity IDs from the database.
+            cur.execute("SELECT amenity_id, code FROM amenities")
+            amenity_ids = {
+                code: amenity_id
+                for amenity_id, code in cur.fetchall()
+            }
+
+            import_timestamp = datetime.now(timezone.utc)
+
+            for row in listings:
+                source_file = row["source_file"]
+                external_id = row["external_id"]
+                key = (source_file, external_id)
+
+                if source_file not in SOURCE_NAMES:
+                    raise ValueError(f"Unknown source: {source_file}")
+
+                if row["property_type"] not in PROPERTY_TYPE_IDS:
+                    raise ValueError(
+                        f"Unknown property type: {row['property_type']}"
+                    )
+
+                cur.execute(
+                    "SELECT source_id FROM sources WHERE name = %s",
+                    (SOURCE_NAMES[source_file],)
+                )
+
+                result = cur.fetchone()
+
+                if result is None:
+                    raise ValueError(
+                        f"Source not found in database: {SOURCE_NAMES[source_file]}"
+                    )
+
+                source_id = result[0]
+                scraped_at = parse_date(row["scraped_at"])
+
+                if scraped_at is None:
+                    scraped_at = import_timestamp
+
+                # Reuse an existing listing if this script is rerun.
+                cur.execute(
+                    """
+                    SELECT listing_id, property_id
+                    FROM listings
+                    WHERE source_id = %s AND external_id = %s
+                    """,
+                    (source_id, external_id)
+                )
+
+                existing = cur.fetchone()
+
+                if existing:
+                    listing_id, property_id = existing
+                else:
+                    property_id = None
+                    listing_id = None
+
+                # Create location and property if needed.
+                if property_id is None:
+
+                    district_id = DISTRICT_IDS.get(
+                        clean(row["district"])
+                    )
+
+                    location_id = None
+
+                    if district_id is not None:
+                        cur.execute(
+                            """
+                            INSERT INTO locations (
+                                district_id,
+                                address,
+                                latitude,
+                                longitude
+                            )
+                            VALUES (%s, %s, %s, %s)
+                            RETURNING location_id
+                            """,
+                            (
+                                district_id,
+                                clean(row["address"]),
+                                number(row["latitude"]),
+                                number(row["longitude"]),
+                            )
+                        )
+
+                        location_id = cur.fetchone()[0]
+                        inserted_locations += 1
+
+                    cur.execute(
+                        """
+                        INSERT INTO properties (
+                            property_type_id,
+                            location_id,
+                            rooms,
+                            bedrooms,
+                            bathrooms,
+                            area_sqm,
+                            floor,
+                            total_floors,
+                            construction_type,
+                            year_built,
+                            is_new_build
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        RETURNING property_id
+                        """,
+                        (
+                            PROPERTY_TYPE_IDS[row["property_type"]],
+                            location_id,
+                            number(row["rooms"]),
+                            integer(row["bedrooms"]),
+                            integer(row["bathrooms"]),
+                            area_in_sqm(
+                                row["area_value"],
+                                row["area_unit"]
+                            ),
+                            integer(row["floor"]),
+                            integer(row["total_floors"]),
+                            clean(row["construction_type"]),
+                            integer(row["year_built"]),
+                            boolean(row["is_new_build"]),
+                        )
+                    )
+
+                    property_id = cur.fetchone()[0]
+                    inserted_properties += 1
+
+                    if listing_id is not None:
+                        cur.execute(
+                            """
+                            UPDATE listings
+                            SET property_id = %s,
+                                updated_at = CURRENT_TIMESTAMP
+                            WHERE listing_id = %s
+                            """,
+                            (property_id, listing_id)
+                        )
+
+                property_ids[key] = property_id
+
+                # Create listing if it does not already exist.
+                if listing_id is None:
+                    cur.execute(
+                        """
+                        INSERT INTO listings (
+                            source_id,
+                            property_id,
+                            external_id,
+                            listing_url,
+                            title,
+                            description,
+                            transaction_type,
+                            rental_period,
+                            status,
+                            published_at,
+                            first_seen_at,
+                            last_seen_at
+                        )
+                        VALUES (
+                            %s, %s, %s, %s, %s, %s,
+                            %s, %s, %s, %s, %s, %s
+                        )
+                        RETURNING listing_id
+                        """,
+                        (
+                            source_id,
+                            property_id,
+                            external_id,
+                            plain_url(row["listing_url"]),
+                            clean(row["title"]),
+                            clean(row["description"]),
+                            row["transaction_type"],
+                            clean(row["rental_period"]),
+                            row["status"],
+                            parse_date(row["published_at"]),
+                            scraped_at,
+                            scraped_at,
+                        )
+                    )
+
+                    listing_id = cur.fetchone()[0]
+                    inserted_listings += 1
+
+                listing_ids[key] = listing_id
+
+                # Insert price observation.
+                price_status = clean(row["price_status"])
+
+                original_amount = number(row["price_amount_original"])
+                original_currency = clean(row["currency_original"])
+
+                if original_amount is None or original_currency is None:
+                    raise ValueError(f"Missing original price: {key}")
+
+                if not price_status:
+                    price_status = "specified"
+
+                amount = original_amount
+                currency = original_currency
+
+                if price_status == "specified" and (
+                    amount is None or currency is None
+                ):
+                    raise ValueError(f"Specified price is incomplete: {key}")
+
+                if price_status != "specified":
+                    amount = None
+                    currency = None
+
+                cur.execute(
+                    """
+                    INSERT INTO listing_prices (
+                        listing_id,
+                        price_status,
+                        amount,
+                        currency_code,
+                        amount_amd,
+                        exchange_rate,
+                        exchange_rate_date,
+                        observed_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (listing_id, observed_at) DO NOTHING
+                    """,
+                    (
+                        listing_id,
+                        price_status,
+                        amount,
+                        currency,
+                        number(row["price_amount"]) if price_status == "specified" else None,
+                        number(row["exchange_rate_to_amd"]) if price_status == "specified" else None,
+                        parse_date(row["exchange_rate_date"]) if price_status == "specified" else None,
+                        scraped_at,
+                    )
+                )
+
+                inserted_prices += cur.rowcount
+
+            # Insert photos belonging to retained listings only.
+            for row in listings:
+                key = (row["source_file"], row["external_id"])
+
+                if key not in listing_ids:
+                    continue
+
+                listing_id = listing_ids[key]
+                image_urls = parse_image_urls(row["image_urls"])
+                positions = (row["image_positions"] or "").split("|")
+
+                primary_url = clean(row["primary_image_url"]) or ""
+                if primary_url.startswith("[") and "](" in primary_url:
+                    primary_url = primary_url[1:primary_url.index("](")]
+
+                for index, image_url in enumerate(image_urls):
+                    display_order = (
+                        integer(positions[index])
+                        if index < len(positions)
+                        else index + 1
+                    )
+
+                    is_primary = image_url == primary_url
+
+                    cur.execute(
+                        """
+                        INSERT INTO listing_photos (
+                            listing_id,
+                            image_url,
+                            display_order,
+                            is_primary,
+                            first_seen_at
+                        )
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (listing_id, image_url) DO NOTHING
+                        """,
+                        (
+                            listing_id,
+                            image_url,
+                            display_order,
+                            is_primary,
+                            parse_date(row["scraped_at"]) or import_timestamp,
+                        )
+                    )
+
+                    inserted_photos += cur.rowcount
+
+            # Insert amenities directly from the unified modeling dataset.
+            for row in listings:
+                key = (row["source_file"], row["external_id"])
+
+                if key not in property_ids:
+                    continue
+
+                property_id = property_ids[key]
+
+                for raw_amenity in (row["amenities"] or "").split("|"):
+                    code = AMENITY_MAP.get(raw_amenity.strip())
+
+                    if code is None or code not in amenity_ids:
+                        continue
+
+                    cur.execute(
+                        """
+                        INSERT INTO property_amenities (property_id, amenity_id)
+                        VALUES (%s, %s)
+                        ON CONFLICT DO NOTHING
+                        """,
+                        (property_id, amenity_ids[code])
+                    )
+
+                    inserted_amenities += cur.rowcount
+
+        conn.commit()
+
+    print("\nDATABASE IMPORT COMPLETED")
+    print("-------------------------")
+    print(f"Listings inserted:   {inserted_listings}")
+    print(f"Properties inserted: {inserted_properties}")
+    print(f"Locations inserted:  {inserted_locations}")
+    print(f"Prices inserted:     {inserted_prices}")
+    print(f"Photos inserted:     {inserted_photos}")
+    print(f"Amenities inserted:  {inserted_amenities}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"\nIMPORT FAILED: {error}")
+        raise

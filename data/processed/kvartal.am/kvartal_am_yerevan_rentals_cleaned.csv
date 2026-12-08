@@ -1,0 +1,190 @@
+﻿source,source_file,external_id,listing_url,property_type,transaction_type,rental_period,district,address,rooms,bedrooms,bathrooms,area_value,area_unit,floor,total_floors,price_amount,currency,price_status,price_original_text,description,latitude,longitude,published_at,scraped_at,district_raw,property_type_raw,transaction_type_raw,rental_period_raw,area_unit_raw
+kvartal.am,kvartal.am,170072,https://kvartal.am/en/rent/apartments/nork-marash/3-room-apartment-105-m2-garegin-hovsepyani-170072/,APARTMENT,rent,monthly,Nork-Marash,Garegin Hovsepyan St,3,,,105.0,sqm,2,6,389706.72,AMD,specified,$1 083/mo,,,,,2026-12-03T18:41:46.802796+00:00,Nork-Marash,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169814,https://kvartal.am/en/rent/apartments/arabkir/4-room-apartment-104-m2-aram-khachatryan-169814/,APARTMENT,rent,monthly,Arabkir,Aram Khachatryan St,4,,,104.0,sqm,2,5,399782.24,AMD,specified,$1 111/mo,,,,,2026-12-03T18:41:47.340599+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169908,https://kvartal.am/en/rent/apartments/kanaker-zeytun/3-room-apartment-92-m2-vahe-vahyan-169908/,APARTMENT,rent,monthly,Kanaker-Zeytun,Vahe Vahyan St,3,,,92.0,sqm,2,2,389706.72,AMD,specified,$1 083/mo,,,,,2026-12-03T18:41:47.360573+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170003,https://kvartal.am/en/rent/apartments/nork-marash/2-room-apartment-87-m2-sero-khanzadyani-170003/,APARTMENT,rent,monthly,Nork-Marash,Sero Khanzadyan St,2,,,87.0,sqm,2,17,379991.04,AMD,specified,$1 056/mo,,,,,2026-12-03T18:41:47.900385+00:00,Nork-Marash,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169832,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-77-m2-nikoghayos-adontsi-169832/,APARTMENT,rent,monthly,Arabkir,Nikoghayos Adonts St,3,,,77.0,sqm,5,18,379991.04,AMD,specified,$1 056/mo,,,,,2026-12-03T18:41:47.918770+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169830,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-70-m2-nikol-dovmani-169830/,APARTMENT,rent,monthly,Arabkir,Nikol Duman St,3,,,70.0,sqm,3,12,389706.72,AMD,specified,$1 083/mo,,,,,2026-12-03T18:41:48.459045+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169797,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-68-m2-agatangeghosi-169797/,APARTMENT,rent,monthly,Kentron,Agatangeghos St,2,,,68.0,sqm,2,11,399782.24,AMD,specified,$1 111/mo,,,,,2026-12-03T18:41:48.480942+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169790,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-63-m2-rostomi-169790/,APARTMENT,rent,monthly,Kentron,Rostom St,2,,,63.0,sqm,10,15,379991.04,AMD,specified,$1 056/mo,,,,,2026-12-03T18:41:49.016440+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170022,https://kvartal.am/en/rent/apartments/davtashen/3-room-apartment-68-m2-in-taghamas-170022/,APARTMENT,rent,monthly,Davtashen,1st Quarter,3,,,68.0,sqm,5,16,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:41:49.038236+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169733,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-58-m2-aram-khachatryan-169733/,APARTMENT,rent,monthly,Arabkir,17 Aram Khachatryan St,2,,,58.0,sqm,4,5,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:41:49.574992+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170020,https://kvartal.am/en/rent/apartments/davtashen/3-room-apartment-55-m2-eghvardi-khchovghi-170020/,APARTMENT,rent,monthly,Davtashen,27 Yeghvard Hwy,3,,,55.0,sqm,5,9,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:41:49.593381+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169895,https://kvartal.am/en/rent/apartments/shengavit/2-room-apartment-50-m2-manandyan-169895/,APARTMENT,rent,monthly,Shengavit,Manandyan St,2,,,50.0,sqm,4,7,240013.28,AMD,specified,$667/mo,,,,,2026-12-03T18:41:50.133065+00:00,Shengavit,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169879,https://kvartal.am/en/rent/apartments/nor-nork/2-room-apartment-40-m2-gayi-169879/,APARTMENT,rent,monthly,Nor Nork,Gai Ave,2,,,40.0,sqm,2,12,240013.28,AMD,specified,$667/mo,,,,,2026-12-03T18:41:50.153183+00:00,Nor Nork,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170004,https://kvartal.am/en/rent/apartments/davtashen/2-room-apartment-30-m2-rd-taghamas-170004/,APARTMENT,rent,monthly,Davtashen,4th Quarter,2,,,30.0,sqm,5,6,229937.76,AMD,specified,$639/mo,,,,,2026-12-03T18:41:50.691216+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169745,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-67-m2-vahram-papazyan-169745/,APARTMENT,rent,monthly,Arabkir,Vahram Papazyan St,2,,,67.0,sqm,3,4,349764.48,AMD,specified,$972/mo,,,,,2026-12-03T18:41:50.715328+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170068,https://kvartal.am/en/rent/apartments/kanaker-zeytun/1-room-apartment-42-m2-dro-170068/,APARTMENT,rent,monthly,Kanaker-Zeytun,Dro St,1,,,42.0,sqm,2,5,279955.52,AMD,specified,$778/mo,,,,,2026-12-03T18:41:51.255321+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169799,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-70-m2-abovyan-169799/,APARTMENT,rent,monthly,Kentron,Abovyan St,2,,,70.0,sqm,4,5,539760.00,AMD,specified,$1 500/mo,,,,,2026-12-03T18:41:51.277260+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169896,https://kvartal.am/en/rent/apartments/shengavit/2-room-apartment-53-m2-frunze-169896/,APARTMENT,rent,monthly,Shengavit,Frunze St,2,,,53.0,sqm,11,14,395824.00,AMD,specified,$1 100/mo,,,,,2026-12-03T18:41:51.820932+00:00,Shengavit,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169767,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-50-m2-bovzand-169767/,APARTMENT,rent,monthly,Kentron,Buzand St,2,,,50.0,sqm,1,5,319897.76,AMD,specified,$889/mo,,,,,2026-12-03T18:41:51.844323+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170900,https://kvartal.am/en/rent/apartments/yerevan/2-room-apartment-65-m2-leningradyan-170900/,APARTMENT,rent,monthly,,Leningradyan,2,,,65.0,sqm,9,14,449800.00,AMD,specified,$1 250/mo,,,,,2026-12-03T18:50:18.860121+00:00,,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170891,https://kvartal.am/en/rent/apartments/yerevan/3-room-apartment-85-m2-leningradyan-170891/,APARTMENT,rent,monthly,,Leningradyan,3,,,85.0,sqm,12,16,701688.00,AMD,specified,$1 950/mo,,,,,2026-12-03T18:50:24.136683+00:00,,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169904,https://kvartal.am/en/rent/apartments/kanaker-zeytun/3-room-apartment-76-m2-gogol-169904/,APARTMENT,rent,monthly,Kanaker-Zeytun,Gogol St,3,,,76.0,sqm,1,9,599493.44,AMD,specified,$1 666/mo,,,,,2026-12-03T18:41:58.983649+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170892,https://kvartal.am/en/rent/apartments/yerevan/3-room-apartment-100-m2-m-melkonyan-170892/,APARTMENT,rent,monthly,,M. Melkonyan St,3,,,100.0,sqm,16,17,449440.16,AMD,specified,$1 249/mo,,,,,2026-12-03T18:50:29.317107+00:00,,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169932,https://kvartal.am/en/rent/apartments/ajapnyak/2-room-apartment-60-m2-leningradyan-il-169932/,APARTMENT,rent,monthly,Ajapnyak,Ленинградян ил,2,,,60.0,sqm,4,18,399422.40,AMD,specified,$1 110/mo,,,,,2026-12-03T18:42:00.119227+00:00,Ajapnyak,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169940,https://kvartal.am/en/rent/apartments/kentron/4-room-apartment-97-m2-amiryan-169940/,APARTMENT,rent,monthly,Kentron,Amiryan St,4,,,97.0,sqm,9,11,809640.00,AMD,specified,$2 250/mo,,,,,2026-12-03T18:42:00.681507+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169737,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-60-m2-hapantsyan-169737/,APARTMENT,rent,monthly,Arabkir,Khapantsyan St,2,,,60.0,sqm,3,16,341848.00,AMD,specified,$950/mo,,,,,2026-12-03T18:42:01.244658+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169812,https://kvartal.am/en/rent/apartments/arabkir/4-room-apartment-96-m2-169812/,APARTMENT,rent,monthly,Arabkir,Arabkir,4,,,96.0,sqm,4,8,649871.04,AMD,specified,$1 806/mo,,,,,2026-12-03T18:50:59.226105+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169861,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-90-m2-169861/,APARTMENT,rent,monthly,Kentron,Kentron,3,,,90.0,sqm,14,16,539760.00,AMD,specified,$1 500/mo,,,,,2026-12-03T18:51:04.394712+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169779,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-58-m2-169779/,APARTMENT,rent,monthly,Kentron,Kentron,2,,,58.0,sqm,15,20,629720.00,AMD,specified,$1 750/mo,,,,,2026-12-03T18:51:09.628474+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169782,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-60-m2-169782/,APARTMENT,rent,monthly,Kentron,Kentron,2,,,60.0,sqm,14,22,799564.48,AMD,specified,$2 222/mo,,,,,2026-12-03T18:50:50.300133+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169870,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-112-m2-169870/,APARTMENT,rent,monthly,Kentron,Kentron,3,,,112.0,sqm,14,18,1259440.00,AMD,specified,$3 500/mo,,,,,2026-12-03T18:51:14.803879+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169772,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-55-m2-169772/,APARTMENT,rent,monthly,Kentron,Kentron,2,,,55.0,sqm,15,22,489742.24,AMD,specified,$1 361/mo,,,,,2026-12-03T18:51:20.046324+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169959,https://kvartal.am/en/rent/apartments/kentron/1-room-apartment-40-m2-169959/,APARTMENT,rent,monthly,Kentron,,1,,,40.0,sqm,13,13,299746.72,AMD,specified,$833/mo,,,,,2026-12-03T18:51:25.203128+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169906,https://kvartal.am/en/rent/apartments/kanaker-zeytun/3-room-apartment-77-m2-169906/,APARTMENT,rent,monthly,Kanaker-Zeytun,,3,,,77.0,sqm,2,14,549835.52,AMD,specified,$1 528/mo,,,,,2026-12-03T18:42:29.821997+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169852,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-71-m2-169852/,APARTMENT,rent,monthly,Kentron,,3,,,71.0,sqm,8,9,699888.80,AMD,specified,$1 945/mo,,,,,2026-12-03T18:42:30.356216+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170028,https://kvartal.am/en/rent/apartments/davtashen/3-room-apartment-92-m2-170028/,APARTMENT,rent,monthly,Davtashen,,3,,,92.0,sqm,12,22,649871.04,AMD,specified,$1 806/mo,,,,,2026-12-03T18:42:30.913075+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169872,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-115-m2-169872/,APARTMENT,rent,monthly,Kentron,,3,,,115.0,sqm,3,4,679737.76,AMD,specified,$1 889/mo,,,,,2026-12-03T18:42:31.467783+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169761,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-45-m2-169761/,APARTMENT,rent,monthly,Kentron,,2,,,45.0,sqm,5,6,349764.48,AMD,specified,$972/mo,,,,,2026-12-03T18:42:31.484562+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169778,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-58-m2-169778/,APARTMENT,rent,monthly,Kentron,,2,,,58.0,sqm,15,20,629720.00,AMD,specified,$1 750/mo,,,,,2026-12-03T18:42:32.027627+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169730,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-56-m2-169730/,APARTMENT,rent,monthly,Arabkir,,2,,,56.0,sqm,6,16,430008.80,AMD,specified,$1 195/mo,,,,,2026-12-03T18:42:32.619168+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169850,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-60-m2-169850/,APARTMENT,rent,monthly,Kentron,,3,,,60.0,sqm,9,20,749906.56,AMD,specified,$2 084/mo,,,,,2026-12-03T18:42:33.168729+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169776,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-58-m2-169776/,APARTMENT,rent,monthly,Kentron,,2,,,58.0,sqm,15,20,629720.00,AMD,specified,$1 750/mo,,,,,2026-12-03T18:42:33.191927+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169777,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-58-m2-169777/,APARTMENT,rent,monthly,Kentron,,2,,,58.0,sqm,15,20,629720.00,AMD,specified,$1 750/mo,,,,,2026-12-03T18:42:33.734404+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169914,https://kvartal.am/en/rent/apartments/nor-nork/3-room-apartment-50-m2-169914/,APARTMENT,rent,monthly,Nor Nork,,3,,,50.0,sqm,5,5,259804.48,AMD,specified,$722/mo,,,,,2026-12-03T18:42:33.756610+00:00,Nor Nork,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169893,https://kvartal.am/en/rent/apartments/nor-nork/2-room-apartment-70-m2-h-avetisyan-169893/,APARTMENT,rent,monthly,Nor Nork,Avetisyan St,2,,,70.0,sqm,4,9,299746.72,AMD,specified,$833/mo,,,,,2026-12-03T18:42:34.305201+00:00,Nor Nork,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170042,https://kvartal.am/en/rent/apartments/malatia-sebastia/1-room-apartment-54-m2-170042/,APARTMENT,rent,monthly,Malatia-Sebastia,,1,,,54.0,sqm,6,9,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:42:34.326778+00:00,Malatia-Sebastia,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169769,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-54-m2-arshakunyats-169769/,APARTMENT,rent,monthly,Kentron,Arshakuniats Ave,2,,,54.0,sqm,16,17,534362.40,AMD,specified,$1 485/mo,,,,,2026-12-03T18:42:34.867081+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169806,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-85-m2-pap-tagavora-amiryana-169806/,APARTMENT,rent,monthly,Kentron,King Pap St (Amiryan St),2,,,85.0,sqm,7,13,485784.00,AMD,specified,$1 350/mo,,,,,2026-12-03T18:42:34.887557+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169951,https://kvartal.am/en/rent/apartments/kentron/4-room-apartment-166-m2-byuzanda-169951/,APARTMENT,rent,monthly,Kentron,Buzand St,4,,,166.0,sqm,3,15,1295424.00,AMD,specified,$3 600/mo,,,,,2026-12-03T18:42:35.443701+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169863,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-93-m2-sayat-novy-169863/,APARTMENT,rent,monthly,Kentron,Sayat-Nova Ave,3,,,93.0,sqm,5,21,791648.00,AMD,specified,$2 200/mo,,,,,2026-12-03T18:42:40.619940+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169930,https://kvartal.am/en/rent/apartments/ajapnyak/2-room-apartment-58-m2-fuchik-169930/,APARTMENT,rent,monthly,Ajapnyak,Fuchik St,2,,,58.0,sqm,11,14,340048.80,AMD,specified,$945/mo,,,,,2026-12-03T18:42:41.182995+00:00,Ajapnyak,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170064,https://kvartal.am/en/rent/apartments/kanaker-zeytun/1-room-apartment-30-m2-paruyra-sevaka-170064/,APARTMENT,rent,monthly,Kanaker-Zeytun,Paruyr Sevak St,1,,,30.0,sqm,10,10,279955.52,AMD,specified,$778/mo,,,,,2026-12-03T18:42:41.205462+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169933,https://kvartal.am/en/rent/apartments/ajapnyak/2-room-apartment-62-m2-margaryana-169933/,APARTMENT,rent,monthly,Ajapnyak,Margarian St,2,,,62.0,sqm,1,5,295068.80,AMD,specified,$820/mo,,,,,2026-12-03T18:42:41.747719+00:00,Ajapnyak,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169962,https://kvartal.am/en/rent/apartments/ajapnyak/3-room-apartment-60-m2-margaryana-169962/,APARTMENT,rent,monthly,Ajapnyak,Margarian St,3,,,60.0,sqm,1,5,299746.72,AMD,specified,$833/mo,,,,,2026-12-03T18:42:41.769086+00:00,Ajapnyak,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169963,https://kvartal.am/en/rent/apartments/ajapnyak/3-room-apartment-62-m2-alabyana-169963/,APARTMENT,rent,monthly,Ajapnyak,Halabyan St,3,,,62.0,sqm,3,4,399782.24,AMD,specified,$1 111/mo,,,,,2026-12-03T18:42:42.314547+00:00,Ajapnyak,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170043,https://kvartal.am/en/rent/apartments/ajapnyak/1-room-apartment-30-m2-shinararneri-170043/,APARTMENT,rent,monthly,Ajapnyak,Shinararneri St,1,,,30.0,sqm,1,4,189995.52,AMD,specified,$528/mo,,,,,2026-12-03T18:42:42.335178+00:00,Ajapnyak,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169720,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-43-m2-komitasa-169720/,APARTMENT,rent,monthly,Arabkir,Komitas Ave,2,,,43.0,sqm,1,1,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:42:42.882540+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169729,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-55-m2-nikogayosa-tigranyana-169729/,APARTMENT,rent,monthly,Arabkir,Nikoghayos Tigranyan St,2,,,55.0,sqm,2,5,349764.48,AMD,specified,$972/mo,,,,,2026-12-03T18:42:42.904178+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169732,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-57-m2-adontsa-169732/,APARTMENT,rent,monthly,Arabkir,Adonts St,2,,,57.0,sqm,8,8,399782.24,AMD,specified,$1 111/mo,,,,,2026-12-03T18:42:43.448933+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169736,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-60-m2-kapantsyana-169736/,APARTMENT,rent,monthly,Arabkir,Ghapantsian St,2,,,60.0,sqm,3,16,341848.00,AMD,specified,$950/mo,,,,,2026-12-03T18:42:43.470702+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169742,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-65-m2-ahpyura-seroba-169742/,APARTMENT,rent,monthly,Arabkir,Aghbyur Serob St,2,,,65.0,sqm,4,8,369915.52,AMD,specified,$1 028/mo,,,,,2026-12-03T18:42:44.023580+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169844,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-100-m2-akopa-akopyana-169844/,APARTMENT,rent,monthly,Arabkir,Hakob Hakobyan St,3,,,100.0,sqm,10,14,389706.72,AMD,specified,$1 083/mo,,,,,2026-12-03T18:42:44.045119+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169968,https://kvartal.am/en/rent/apartments/avan/2-room-apartment-50-m2-bryusov-169968/,APARTMENT,rent,monthly,Avan,Bryusov Quarter,2,,,50.0,sqm,4,9,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:42:44.599552+00:00,Avan,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169974,https://kvartal.am/en/rent/apartments/avan/2-room-apartment-87-m2-tsarav-ahpyur-169974/,APARTMENT,rent,monthly,Avan,Tsarav Akhpyur St,2,,,87.0,sqm,12,14,349764.48,AMD,specified,$972/mo,,,,,2026-12-03T18:42:44.621578+00:00,Avan,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169988,https://kvartal.am/en/rent/apartments/avan/3-room-apartment-51-m2-acharyana-169988/,APARTMENT,rent,monthly,Avan,Hrachya Acharyan St,3,,,51.0,sqm,11,18,379991.04,AMD,specified,$1 056/mo,,,,,2026-12-03T18:42:45.177628+00:00,Avan,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169993,https://kvartal.am/en/rent/apartments/avan/3-room-apartment-85-m2-marshala-hudyakova-169993/,APARTMENT,rent,monthly,Avan,Marshal Khudyakov St,3,,,85.0,sqm,2,5,419933.28,AMD,specified,$1 167/mo,,,,,2026-12-03T18:42:45.197817+00:00,Avan,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169994,https://kvartal.am/en/rent/apartments/avan/3-room-apartment-85-m2-tumanyan-169994/,APARTMENT,rent,monthly,Avan,Tumanyan Quarter,3,,,85.0,sqm,9,9,329973.28,AMD,specified,$917/mo,,,,,2026-12-03T18:42:45.734312+00:00,Avan,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170006,https://kvartal.am/en/rent/apartments/davtashen/2-room-apartment-56-m2-y-davtashen-170006/,APARTMENT,rent,monthly,Davtashen,Davtashen 4th Quarter,2,,,56.0,sqm,10,16,269880.00,AMD,specified,$750/mo,,,,,2026-12-03T18:42:45.754072+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170008,https://kvartal.am/en/rent/apartments/davtashen/2-room-apartment-60-m2-anastasa-mikoyana-170008/,APARTMENT,rent,monthly,Davtashen,Anastas Mikoyan St,2,,,60.0,sqm,10,16,249728.96,AMD,specified,$694/mo,,,,,2026-12-03T18:42:46.283432+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170051,https://kvartal.am/en/rent/apartments/arabkir/1-room-apartment-42-m2-170051/,APARTMENT,rent,monthly,Arabkir,,1,,,42.0,sqm,,,107952.00,AMD,specified,$300/mo,,,,,2026-12-03T18:43:15.159376+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169860,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-88-m2-169860/,APARTMENT,rent,monthly,Kentron,,3,,,88.0,sqm,,,215904.00,AMD,specified,$600/mo,,,,,2026-12-03T18:43:15.684840+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169839,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-95-m2-169839/,APARTMENT,rent,monthly,Arabkir,,3,,,95.0,sqm,,,215904.00,AMD,specified,$600/mo,,,,,2026-12-03T18:43:16.786512+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169807,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-85-m2-169807/,APARTMENT,rent,monthly,Kentron,,2,,,85.0,sqm,,,449800.00,AMD,specified,$1 250/mo,,,,,2026-12-03T18:43:16.802212+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169960,https://kvartal.am/en/rent/apartments/kentron/1-room-apartment-41-m2-169960/,APARTMENT,rent,monthly,Kentron,,1,,,41.0,sqm,,,215904.00,AMD,specified,$600/mo,,,,,2026-12-03T18:43:17.363134+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169784,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-60-m2-169784/,APARTMENT,rent,monthly,Kentron,,2,,,60.0,sqm,,,179920.00,AMD,specified,$500/mo,,,,,2026-12-03T18:43:17.927942+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169821,https://kvartal.am/en/rent/apartments/arabkir/4-room-apartment-131-m2-169821/,APARTMENT,rent,monthly,Arabkir,,4,,,131.0,sqm,,,323856.00,AMD,specified,$900/mo,,,,,2026-12-03T18:43:18.493708+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169727,https://kvartal.am/en/rent/apartments/arabkir/2-room-apartment-53-m2-169727/,APARTMENT,rent,monthly,Arabkir,,2,,,53.0,sqm,,,215904.00,AMD,specified,$600/mo,,,,,2026-12-03T18:43:19.038420+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169831,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-72-m2-169831/,APARTMENT,rent,monthly,Arabkir,,3,,,72.0,sqm,,,161928.00,AMD,specified,$450/mo,,,,,2026-12-03T18:43:19.059770+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170046,https://kvartal.am/en/rent/apartments/arabkir/1-room-apartment-28-m2-170046/,APARTMENT,rent,monthly,Arabkir,,1,,,28.0,sqm,,,179920.00,AMD,specified,$500/mo,,,,,2026-12-03T18:43:19.611085+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169836,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-82-m2-169836/,APARTMENT,rent,monthly,Arabkir,,3,,,82.0,sqm,,,179920.00,AMD,specified,$500/mo,,,,,2026-12-03T18:43:19.629284+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169875,https://kvartal.am/en/rent/apartments/kentron/3-room-apartment-128-m2-169875/,APARTMENT,rent,monthly,Kentron,,3,,,128.0,sqm,,,379991.04,AMD,specified,$1 056/mo,,,,,2026-12-03T18:43:20.178961+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169783,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-60-m2-169783/,APARTMENT,rent,monthly,Kentron,,2,,,60.0,sqm,,,161928.00,AMD,specified,$450/mo,,,,,2026-12-03T18:43:20.196562+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170024,https://kvartal.am/en/rent/apartments/davtashen/3-room-apartment-74-m2-170024/,APARTMENT,rent,monthly,Davtashen,,3,,,74.0,sqm,,,143936.00,AMD,specified,$400/mo,,,,,2026-12-03T18:43:20.745156+00:00,Davtashen,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170050,https://kvartal.am/en/rent/apartments/arabkir/1-room-apartment-42-m2-170050/,APARTMENT,rent,monthly,Arabkir,,1,,,42.0,sqm,,,200071.04,AMD,specified,$556/mo,,,,,2026-12-03T18:43:26.411600+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169822,https://kvartal.am/en/rent/apartments/arabkir/4-room-apartment-140-m2-169822/,APARTMENT,rent,monthly,Arabkir,,4,,,140.0,sqm,,,349764.48,AMD,specified,$972/mo,,,,,2026-12-03T18:43:26.426832+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169953,https://kvartal.am/en/rent/apartments/kentron/4-room-apartment-184-m2-169953/,APARTMENT,rent,monthly,Kentron,,4,,,184.0,sqm,,,899600.00,AMD,specified,$2 500/mo,,,,,2026-12-03T18:43:26.957513+00:00,Kentron,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170053,https://kvartal.am/en/rent/apartments/arabkir/1-room-apartment-46-m2-170053/,APARTMENT,rent,monthly,Arabkir,,1,,,46.0,sqm,,,219862.24,AMD,specified,$611/mo,,,,,2026-12-03T18:43:26.974894+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170074,https://kvartal.am/en/rent/apartments/nork-marash/3-room-apartment-141-m2-170074/,APARTMENT,rent,monthly,Nork-Marash,,3,,,141.0,sqm,,,539760.00,AMD,specified,$1 500/mo,,,,,2026-12-03T18:43:27.516034+00:00,Nork-Marash,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169845,https://kvartal.am/en/rent/apartments/arabkir/3-room-apartment-102-m2-169845/,APARTMENT,rent,monthly,Arabkir,,3,,,102.0,sqm,,,399782.24,AMD,specified,$1 111/mo,,,,,2026-12-03T18:43:29.178689+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169980,https://kvartal.am/en/rent/apartments/kanaker-zeytun/2-room-apartment-55-m2-169980/,APARTMENT,rent,monthly,Kanaker-Zeytun,,2,,,55.0,sqm,,,219862.24,AMD,specified,$611/mo,,,,,2026-12-03T18:43:29.796055+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169978,https://kvartal.am/en/rent/apartments/kanaker-zeytun/2-room-apartment-52-m2-169978/,APARTMENT,rent,monthly,Kanaker-Zeytun,,2,,,52.0,sqm,,,229937.76,AMD,specified,$639/mo,,,,,2026-12-03T18:43:30.902003+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169992,https://kvartal.am/en/rent/apartments/avan/3-room-apartment-75-m2-169992/,APARTMENT,rent,monthly,Avan,,3,,,75.0,sqm,,,319897.76,AMD,specified,$889/mo,,,,,2026-12-03T18:43:30.924348+00:00,Avan,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170067,https://kvartal.am/en/rent/apartments/kanaker-zeytun/1-room-apartment-34-m2-170067/,APARTMENT,rent,monthly,Kanaker-Zeytun,,1,,,34.0,sqm,,,119826.72,AMD,specified,$333/mo,,,,,2026-12-03T18:43:44.116729+00:00,Kanaker-Zeytun,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169823,https://kvartal.am/en/rent/apartments/arabkir/4-room-apartment-160-m2-169823/,APARTMENT,rent,monthly,Arabkir,,4,,,160.0,sqm,,,1099671.04,AMD,specified,$3 056/mo,,,,,2026-12-03T18:43:44.689624+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,170054,https://kvartal.am/en/rent/apartments/arabkir/1-room-apartment-47-m2-170054/,APARTMENT,rent,monthly,Arabkir,,1,,,47.0,sqm,,,200071.04,AMD,specified,$556/mo,,,,,2026-12-03T18:43:45.804618+00:00,Arabkir,apartment,rent,monthly,sqm
+kvartal.am,kvartal.am,169809,https://kvartal.am/en/rent/apartments/kentron/2-room-apartment-102-m2-169809/,APARTMENT,rent,monthly,Kentron,,2,,,102.0,sqm,,,279955.52,AMD,specified,$778/mo,,,,,2026-12-03T18:43:46.340938+00:00,Kentron,apartment,rent,monthly,sqm
+list.am,kvartal.am,24212277,https://www.list.am/item/24212277,APARTMENT,rent,monthly,Erebuni,"Արցախի պողոտա 6B, Երևան",3,,,74.0,sqm,6,9,330000.00,AMD,specified,"330,000 ֏ ամսական","Վարձով է տրվում հրաշալի 3 սենյականոց բնակարան Էրեբունիում՝ 74 քմ մակերեսով։
+
+Էրեբունի
+6/9 հարկ
+3 սենյակ
+2 սանհանգույց
+Վերելակը նոր է փոխվել
+Բնակարանը լուսավոր, հարմարավետ և անթերի վիճակում է։
+
+Բնակարանը գտնվում է լավ և հարմարավետ հատվածում, ունի գեղեցիկ տեսարան և հարմարավետ պայմաններ բնակության համար։
+
+Վարձավճարը՝ ընդամենը 350,000 /ամիս։
+
+Գինը շատ մատչելի է նման բնակարանի համար։",40.152308,44.508648,2026-09-10,2026-12-03T17:55:51.944077+00:00,Erebuni,apartment,rent,monthly,sqm
+list.am,kvartal.am,995261098,https://www.list.am/item/995261098,APARTMENT,rent,monthly,Arabkir,"Վահրամ Փափազյան փողոց 21/2, Երևան",2,,,58.0,sqm,2,5,290000.00,AMD,specified,"290,000 ֏ ամսական","Առանց բրոկերի, ԲՐՈԿԵՐ ՉԶԱՆԳԻ, Սեփականատիրոջ կողմից Կոմիտաս, Երիցյաններ սուպերմարկետի մոտ, Կոմիտաս և Փափազյան խաչմերուկի մոտ, երկրորդ գիծ, վարձով է տրվում 58 մ2 երկու սենյականոց վերանորոգված, 3 սենյակ դարձրած հարմարավետ բնակարան քարե շենքում 5/2-ում։ Ամբողջը նոր վերանորոգված, Ամբողջովին կահավորված է կահույքով և տեխնիկայով, կա կոնդիցիոներ, Բաքսի, սառնարան, լվացքի մեքենա, հեռուստացույց, մշտական տաք և սառը ջուր, արևկող է ու լուսավոր: Շատ մոտ է խանութներին, ժամանցի վայրերին ու կանգառին և ունի շատ գեղեցիկ և բարեկարգ բակ: Գինը վերջնական, 1 ամսվա դեպոզիտ։ Բնակարանը ավելի գեղեցիկ է քան նկարով է երևում:",40.204944,44.500617,2026-10-29,2026-12-03T17:51:48.221315+00:00,Arabkir,apartment,rent,monthly,sqm
+list.am,kvartal.am,995294653,https://www.list.am/item/995294653,APARTMENT,rent,monthly,Kentron,"Արգիշտիի փողոց 7/10, Երևան",2,,,52.0,sqm,6,15,450000.00,AMD,specified,"450,000 ֏ ամսական","Վարձով է տրվում լուսավոր 2 սենյականոց բնակարան Երևանի կենտրոնում՝ Հանրապետության հրապարակի մոտ, 52 քմ
+
+Երևանի կենտրոնում վարձով է տրվում վերանորոգված և կահավորված բնակարան՝ քաղաքի տեսարանով բաց պատշգամբով։ Հանրապետության հրապարակը քայլելու հեռավորության վրա է, իսկ շրջակայքում կան այգիներ, սրճարաններ և խանութներ։
+
+Հյուրասենյակն ու խոհանոցը միավորված են մեկ լուսավոր տարածքում։ Հյուրասենյակից ելք կա դեպի պատշգամբ, իսկ խոհանոցի կղզյակը հարմար է առավոտյան սուրճի կամ նախաճաշի համար։ Առանձին ննջասենյակում կա երկտեղանոց մահճակալ և ընդարձակ զգեստապահարան։ Հյուրասենյակում և ննջասենյակում տեղադրված է մեկական օդորակիչ։
+
+Բնակարանը կահավորված է և համալրված հեռուստացույցով, սառնարանով, գազօջախով, միկրոալիքային վառարանով ու լվացքի մեքենայով։ Սանհանգույցում կա ապակե միջնապատով առանձնացված ցնցուղ։
+
+Մանրամասների և բնակարանը դիտելու համար զանգահարեք կամ գրեք։",40.169201,44.503842,2026-11-05,2026-12-03T17:50:38.578539+00:00,Kentron,apartment,rent,monthly,sqm
+list.am,kvartal.am,995325448,https://www.list.am/item/995325448,APARTMENT,rent,monthly,Malatia-Sebastia,"Գուսան Շերամի փողոց 111, Երևան",4,,,90.0,sqm,2,9,320000.00,AMD,specified,"320,000 ֏ ամսական","ՎԱՐՁՈՎ Է ՏՐՎՈՒՄ ԸՆԴԱՐՁԱԿ 4 ՍԵՆՅԱԿԱՆՈՑ ԲՆԱԿԱՐԱՆ՝ ՇԵՐԱՄԻ ՓՈՂՈՑՈՒՄ
+
+Բնակարանն ունի 90 քմ ընդհանուր մակերես և 4 սենյակ, ինչը հիանալի տարբերակ է մեծ ընտանիքի կամ ընդարձակ բնակելի տարածք նախընտրող վարձակալների համար։
+
+Բնակարանի տվյալները՝
+Հասցե՝ Գուսան Շերամի փողոց
+Հարկ՝ 2/9
+Մակերես՝ 90 քմ
+Սենյակների քանակ՝ 4
+Հարմարավետ և ընդարձակ բնակարան՝ երկարաժամկետ բնակության համար։
+
+Մանրամասների և բնակարանը դիտելու համար",40.175816,44.43866,2026-11-12,2026-12-03T17:53:02.142216+00:00,Malatia-Sebastia,apartment,rent,monthly,sqm
+list.am,kvartal.am,995368214,https://www.list.am/item/995368214,APARTMENT,rent,monthly,Davtashen,"Սամվել Գևորգյան փողոց 4, Երևան",3,,,68.0,sqm,4,16,350000.00,AMD,specified,"350,000 ֏ ամսական","РАБОЧЕЕ ВРЕМЯ
+Понедельник-8:00-00:00
+Вторник-8:00-00:00
+Среда-8:00-00:00
+Четверг-8:00-00:00
+Пятница-8:00-00:00
+Суббота-8:00-00:00
+Воскресенье-8:00-00:00
+
+Сдается в аренду квартира
+В квартире есть все коммунальные услуги
+удобства:
+* Система отопления
+* Газовая плита
+* Телевизор
+* Холодильник
+* Автоматическая стиральная машина
+* Долгосрочная аренда
+депозит за 1 месяц
+Звоните для более подробной информации:
+
+Apartment for rent
+The apartment has all utilities amenities:
+* Heating system
+* Gas stove
+* TV
+* Refrigerator
+* Automatic washing machine
+* Long-term rental
+deposit for 1 month
+Call for more information:
+
+Տրվում է վարձով բնակարան
+Բնակարանում առկա են կոմունալ բոլոր հարմարությունները`
+• Ջեռուցման համակարգ
+• Գազօջախ
+• Հեռուստացույց
+• Սառնարան
+• Ավտոմատ լվացքի մեքենա
+• Երկարաժամկետ վարձակալության դեպքում 1 ամսվա դեպոզիտ
+Մանրամասների համար զանգահարել`:",40.211466,44.485381,2026-11-21,2026-12-03T17:54:28.231415+00:00,Davtashen,apartment,rent,monthly,sqm
+list.am,kvartal.am,995415660,https://www.list.am/item/995415660,APARTMENT,rent,monthly,Ajapnyak,"Նազարբեկյան թաղամաս 18/4, Երևան",2,,,65.0,sqm,2,4,260000.00,AMD,specified,"260,000 ֏ ամսական","Աջափնյակ համայնքի Նազարբեկյան փողոցում գտնվող նորակառույց շենքում երկարաժամկետ վարձակալության է տրվում 2 սենյականոց կապիտալ վերանորոգված բնակարան
+ԼՈՒՍԱՆԿԱՐՆԵՐՆ ԱՐՎԵԼ Է «ԽԱՉԱՏՐՅԱՆ» ԳՈՐԾԱԿԱԼՈՒԹՅԱՆ ԿՈՂՄԻՑ
+ՆԵՐԲԵՌՆՈւՄԸ ԵՎ ԿՐԿՆԱԿԻ ՕԳՏԱԳՈՐԾՈՒՄԸ ԽՍՏԻՎ ԱՐԳԵԼՎՈՒՄ Է
+Բնակարանը բաղկացած է ՝
+Նախամուտքից
+Հյուրասենյակից
+Խոհանոցից
+Ննջասենյակից
+Սանհանգույց/լոգարանից
+Ջեռուցումն իրականացվում է անհատական համակարգի միջոցով, իսկ հովացում ՝ օդորակիչով
+Հարևանությամբ են գտնվում կոմունիկացիոն բոլոր ենթակառուցվածքները
+
+ՀԱՐԳԵԼԻ ՀԱՃԱԽՈՐԴՆԵՐ, ԱՆՇԱՐԺ ԳՈՒՅՔԻ ԳՈՐԾԱԿԱԼՈՒԹՅԱՆ ՄԻՋՆՈՐԴԱԿԱՆ ԾԱՌԱՅՈՒԹՅԱՆ ՄԱՏՈՒՑՄԱՆ ՎՃԱՐԸ ԿԱԶՄՈՒՄ Է ՎԱՐՁԱԿԱԼՈՒԹՅԱՆ ԱՌԱՋԻՆ ԱՄՍՎԱ ՎԱՐՁԱՎՃԱՐԻ 50% ՄԻԱՆՎԱԳ:",40.213491,44.461378,2026-12-01,2026-12-03T17:46:30.951734+00:00,,apartment,rent,monthly,sqm
+list.am,kvartal.am,995425114,https://www.list.am/item/995425114,APARTMENT,rent,monthly,Shengavit,"Բագրատունյաց փողոց 11, Երևան",3,,,102.0,sqm,3,5,400000.00,AMD,specified,"400,000 ֏ ամսական","Բնակարանը գտնվում է Գարեգին Նժդեհ հրապարակի հարևանությամբ,
+հարմարավետ, տաք, երեք բաց պատշգամբներով, ամեն հարմարություններով
+Տրվում է բարեխիղճ մարդկանց ` Սեփականատիրոջ կողմից",40.153329,44.4807,2026-12-03,2026-12-03T17:57:24.858599+00:00,Shengavit,apartment,rent,monthly,sqm

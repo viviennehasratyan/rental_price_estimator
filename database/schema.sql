@@ -73,7 +73,7 @@ CREATE TABLE property_types (
 
 INSERT INTO sources (name, base_url)
 VALUES
-    ('List.am', 'https://www.list.am'),
+    ('Bnakaran.com', 'https://www.bnakaran.com'),
     ('Estate.am', 'https://www.estate.am')
 ON CONFLICT (name) DO NOTHING;
 
