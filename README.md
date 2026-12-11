@@ -61,3 +61,12 @@ Currently in the initial project setup and architecture phase.
 ## Team
 
 Developed by a team of five university students.
+
+## RentScope application
+
+The web application (React frontend, FastAPI backend, fair-rent model) lives in
+`frontend/`, `backend/` and `ml-engine/`.
+
+- Setup, local run, training and API: [docs/rentscope-app.md](docs/rentscope-app.md)
+- Model evaluation: [docs/model-evaluation.md](docs/model-evaluation.md)
+- AWS deployment: [deploy/AWS_DEPLOYMENT.md](deploy/AWS_DEPLOYMENT.md)

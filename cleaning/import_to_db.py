@@ -295,7 +295,11 @@ def main():
                             number(row["rooms"]),
                             integer(row["bedrooms"]),
                             integer(row["bathrooms"]),
-                            area_in_sqm(
+                            # List.am rows have no area_unit but carry the
+                            # normalised area in area_sqm; without this
+                            # fallback 97% of properties get a NULL area.
+                            number(row.get("area_sqm"))
+                            or area_in_sqm(
                                 row["area_value"],
                                 row["area_unit"]
                             ),

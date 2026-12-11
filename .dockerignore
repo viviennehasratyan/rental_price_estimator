@@ -1,0 +1,13 @@
+# Build context for backend/Dockerfile (repository root)
+.git
+data
+reports
+scraping
+data-pipeline
+cleaning
+analysis
+frontend
+infrastructure
+**/__pycache__
+**/.pytest_cache
+.env
