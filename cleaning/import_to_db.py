@@ -105,6 +105,9 @@ def area_in_sqm(value, unit):
     if unit in ("sqft", "sq_ft"):
         return amount * Decimal("0.092903")
 
+    if not unit:
+        return amount
+
     return None
 
 
@@ -239,13 +242,13 @@ def main():
                     property_id = None
                     listing_id = None
 
-                # Create location and property if needed.
+                
+                # Create or update location and property.
+                district_id = DISTRICT_IDS.get(
+                    clean(row["district"])
+                )
+
                 if property_id is None:
-
-                    district_id = DISTRICT_IDS.get(
-                        clean(row["district"])
-                    )
-
                     location_id = None
 
                     if district_id is not None:
@@ -325,7 +328,38 @@ def main():
                             (property_id, listing_id)
                         )
 
+                else:
+                    cur.execute(
+                        """
+                        UPDATE properties
+                        SET
+                            area_sqm = COALESCE(%s, area_sqm),
+                            rooms = COALESCE(%s, rooms),
+                            bedrooms = COALESCE(%s, bedrooms),
+                            bathrooms = COALESCE(%s, bathrooms),
+                            floor = COALESCE(%s, floor),
+                            total_floors = COALESCE(%s, total_floors),
+                            construction_type = COALESCE(%s, construction_type),
+                            year_built = COALESCE(%s, year_built),
+                            is_new_build = COALESCE(%s, is_new_build)
+                        WHERE property_id = %s
+                        """,
+                        (
+                            area_in_sqm(row["area_value"], row["area_unit"]),
+                            number(row["rooms"]),
+                            integer(row["bedrooms"]),
+                            integer(row["bathrooms"]),
+                            integer(row["floor"]),
+                            integer(row["total_floors"]),
+                            clean(row["construction_type"]),
+                            integer(row["year_built"]),
+                            boolean(row["is_new_build"]),
+                            property_id,
+                        )
+                    )
+
                 property_ids[key] = property_id
+
 
                 # Create listing if it does not already exist.
                 if listing_id is None:

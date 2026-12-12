@@ -723,83 +723,83 @@ CREATE TABLE anomaly_records (
 );
 
 
--- =========================================
--- 19. LISTING ATTRIBUTES
--- =========================================
+-- -- =========================================
+-- -- 19. LISTING ATTRIBUTES
+-- -- =========================================
 
-CREATE TABLE listing_attributes (
-    listing_id BIGINT PRIMARY KEY
-        REFERENCES listings(listing_id) ON DELETE CASCADE,
+-- CREATE TABLE listing_attributes (
+--     listing_id BIGINT PRIMARY KEY
+--         REFERENCES listings(listing_id) ON DELETE CASCADE,
 
-    property_type_id BIGINT
-        REFERENCES property_types(property_type_id),
+--     property_type_id BIGINT
+--         REFERENCES property_types(property_type_id),
 
-    district_id BIGINT
-        REFERENCES districts(district_id),
+--     district_id BIGINT
+--         REFERENCES districts(district_id),
 
-    address TEXT,
+--     address TEXT,
 
-    rooms NUMERIC(3, 1),
-    bedrooms SMALLINT,
-    bathrooms SMALLINT,
+--     rooms NUMERIC(3, 1),
+--     bedrooms SMALLINT,
+--     bathrooms SMALLINT,
 
-    area_sqm NUMERIC(10, 2),
-    floor SMALLINT,
-    total_floors SMALLINT,
+--     area_sqm NUMERIC(10, 2),
+--     floor SMALLINT,
+--     total_floors SMALLINT,
 
-    construction_type VARCHAR(50),
-    year_built SMALLINT,
-    is_new_build BOOLEAN,
+--     construction_type VARCHAR(50),
+--     year_built SMALLINT,
+--     is_new_build BOOLEAN,
 
-    latitude NUMERIC(9, 6),
-    longitude NUMERIC(9, 6),
+--     latitude NUMERIC(9, 6),
+--     longitude NUMERIC(9, 6),
 
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+--     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT chk_listing_attributes_rooms
-        CHECK (rooms IS NULL OR rooms >= 0),
+--     CONSTRAINT chk_listing_attributes_rooms
+--         CHECK (rooms IS NULL OR rooms >= 0),
 
-    CONSTRAINT chk_listing_attributes_area
-        CHECK (area_sqm IS NULL OR area_sqm > 0),
+--     CONSTRAINT chk_listing_attributes_area
+--         CHECK (area_sqm IS NULL OR area_sqm > 0),
 
-    CONSTRAINT chk_listing_attributes_floors
-        CHECK (
-            (floor IS NULL OR floor > 0)
-            AND
-            (total_floors IS NULL OR total_floors > 0)
-            AND
-            (floor IS NULL OR total_floors IS NULL OR floor <= total_floors)
-        ),
+--     CONSTRAINT chk_listing_attributes_floors
+--         CHECK (
+--             (floor IS NULL OR floor > 0)
+--             AND
+--             (total_floors IS NULL OR total_floors > 0)
+--             AND
+--             (floor IS NULL OR total_floors IS NULL OR floor <= total_floors)
+--         ),
 
-    CONSTRAINT chk_listing_attributes_coordinates
-        CHECK (
-            (latitude IS NULL OR latitude BETWEEN -90 AND 90)
-            AND
-            (longitude IS NULL OR longitude BETWEEN -180 AND 180)
-        ),
+--     CONSTRAINT chk_listing_attributes_coordinates
+--         CHECK (
+--             (latitude IS NULL OR latitude BETWEEN -90 AND 90)
+--             AND
+--             (longitude IS NULL OR longitude BETWEEN -180 AND 180)
+--         ),
 
-    CONSTRAINT chk_listing_attributes_coordinate_pair
-        CHECK (
-            (latitude IS NULL AND longitude IS NULL)
-            OR
-            (latitude IS NOT NULL AND longitude IS NOT NULL)
-        )
-);
+--     CONSTRAINT chk_listing_attributes_coordinate_pair
+--         CHECK (
+--             (latitude IS NULL AND longitude IS NULL)
+--             OR
+--             (latitude IS NOT NULL AND longitude IS NOT NULL)
+--         )
+-- );
 
 
--- =========================================
--- 20. LISTING AMENITIES
--- =========================================
+-- -- =========================================
+-- -- 20. LISTING AMENITIES
+-- -- =========================================
 
-CREATE TABLE listing_amenities (
-    listing_id BIGINT NOT NULL
-        REFERENCES listings(listing_id) ON DELETE CASCADE,
+-- CREATE TABLE listing_amenities (
+--     listing_id BIGINT NOT NULL
+--         REFERENCES listings(listing_id) ON DELETE CASCADE,
 
-    amenity_id BIGINT NOT NULL
-        REFERENCES amenities(amenity_id),
+--     amenity_id BIGINT NOT NULL
+--         REFERENCES amenities(amenity_id),
 
-    PRIMARY KEY (listing_id, amenity_id)
-);
+--     PRIMARY KEY (listing_id, amenity_id)
+-- );
 
 
 -- =========================================
@@ -827,15 +827,7 @@ ALTER TABLE listing_prices
         )
     );
 
--- Additional property attribute validation.
-
-ALTER TABLE listing_attributes
-    ADD CONSTRAINT chk_listing_bedrooms_nonnegative
-        CHECK (bedrooms IS NULL OR bedrooms >= 0),
-    ADD CONSTRAINT chk_listing_bathrooms_nonnegative
-        CHECK (bathrooms IS NULL OR bathrooms >= 0),
-    ADD CONSTRAINT chk_listing_year_built
-        CHECK (year_built IS NULL OR year_built BETWEEN 1000 AND 2100);
+-- Property attribute validation is defined on the properties table above.
 
 
 -- =========================================
@@ -879,15 +871,6 @@ CREATE INDEX idx_listings_last_seen
 CREATE INDEX idx_listing_prices_observed
     ON listing_prices (observed_at DESC);
 
--- Listing attributes
-CREATE INDEX idx_listing_attributes_district
-    ON listing_attributes (district_id);
-
-CREATE INDEX idx_listing_attributes_type
-    ON listing_attributes (property_type_id);
-
-CREATE INDEX idx_listing_attributes_area
-    ON listing_attributes (area_sqm);
 
 -- Photos
 CREATE INDEX idx_listing_photos_hash
@@ -898,8 +881,6 @@ CREATE INDEX idx_listing_photos_hash
 CREATE INDEX idx_property_amenities_amenity
     ON property_amenities (amenity_id);
 
-CREATE INDEX idx_listing_amenities_amenity
-    ON listing_amenities (amenity_id);
 
 -- Scraping history
 CREATE INDEX idx_scrape_runs_source
@@ -1020,17 +1001,5 @@ ALTER TABLE properties
     );
 
 
-ALTER TABLE listing_attributes
-    DROP CONSTRAINT chk_listing_attributes_floors;
-
-ALTER TABLE listing_attributes
-    ADD CONSTRAINT chk_listing_attributes_floors
-    CHECK (
-        (floor IS NULL OR floor >= 0)
-        AND
-        (total_floors IS NULL OR total_floors > 0)
-        AND
-        (floor IS NULL OR total_floors IS NULL OR floor <= total_floors)
-    );
 
 
