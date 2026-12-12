@@ -345,7 +345,14 @@ def main():
                         WHERE property_id = %s
                         """,
                         (
-                            area_in_sqm(row["area_value"], row["area_unit"]),
+                            # Same List.am fallback as the insert path:
+                            # area_unit is missing but area_sqm is
+                            # already normalised.
+                            number(row.get("area_sqm"))
+                            or area_in_sqm(
+                                row["area_value"],
+                                row["area_unit"]
+                            ),
                             number(row["rooms"]),
                             integer(row["bedrooms"]),
                             integer(row["bathrooms"]),

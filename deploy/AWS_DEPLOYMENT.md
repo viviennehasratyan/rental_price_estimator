@@ -27,7 +27,7 @@ These are not in the Terraform yet; the app needs them.
 
 ## Database preparation (database teammate)
 
-1. Apply `database/schema.sql` to RDS.
+1. Apply `database/schema_corrected.sql` to RDS.
 2. Add the reference rows the importer expects but the schema does not seed:
    ```sql
    INSERT INTO sources (name, base_url) VALUES

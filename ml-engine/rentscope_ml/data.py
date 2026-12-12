@@ -2,8 +2,8 @@
 
 Two sources are supported, both holding the same cleaned records:
 
-* the PostgreSQL database built from ``database/schema.sql`` and filled by
-  ``cleaning/import_to_db.py`` (the production source), and
+* the PostgreSQL database built from ``database/schema_corrected.sql``
+  and filled by ``cleaning/import_to_db.py`` (the production source), and
 * the unified cleaned CSV ``data/processed/yerevan_rentals_modeling.csv``.
 
 Nothing here invents or alters records. Rows are only filtered out when they

@@ -19,11 +19,11 @@ until docker compose exec -T db pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 psql_db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"; }
 
 if [ "$(psql_db -Atc "select to_regclass('public.listings') is not null")" != "t" ]; then
-  echo "Applying database/schema.sql"
-  psql_db < database/schema.sql
+  echo "Applying database/schema_corrected.sql"
+  psql_db < database/schema_corrected.sql
 fi
 
-# Reference rows the importer needs but schema.sql does not seed yet.
+# Reference rows the importer needs but schema_corrected.sql does not seed yet.
 psql_db <<'SQL'
 INSERT INTO sources (name, base_url) VALUES
   ('List.am', 'https://www.list.am'),
