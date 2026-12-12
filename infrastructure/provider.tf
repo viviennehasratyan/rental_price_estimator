@@ -7,8 +7,10 @@ terraform {
   }
   backend "s3" {
     bucket = "projects5-state-bucket"
-    key    = "terraform.tfstate"
+    key    = "rental-price-estimator/env"
     region = "eu-north-1"
+    use_lockfile = true
+    encrypt = true
   }
 }
 

@@ -1,13 +1,14 @@
 module "my-network-stack" {
   source = "terraform-aws-modules/vpc/aws"
+  version = "6.9.0"
 
   name = "project-aws-vpc"
-  cidr = "172.20.0.0/16"
+  cidr = var.cidr-ip
 
 #   azs             = [data.aws_availability_zones.my-az.names[2]]
-  azs             = ["eu-north-1a", "eu-north-1b"]
-  private_subnets = ["172.20.0.0/24", "172.20.1.0/24"]
-  public_subnets  = ["172.20.2.0/24", "172.20.3.0/24"]
+  azs             = [var.az-1, var.az-2]
+  private_subnets = [var.private-subnet-ip-1, var.private-subnet-ip-2]
+  public_subnets  = [var.public-subnet-ip-1, var.public-subnet-ip-2]
 
   enable_nat_gateway = true
   

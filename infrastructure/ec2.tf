@@ -23,6 +23,7 @@ resource "aws_instance" "app_primary_a" {
   instance_type          = "t3.micro"
   subnet_id              = module.my-network-stack.private_subnets[0]
   vpc_security_group_ids = [aws_security_group.ec2_sg.id]
+  iam_instance_profile   = aws_iam_instance_profile.ec2_ssm.name
 
   metadata_options {
     http_endpoint = "enabled"
@@ -43,6 +44,7 @@ resource "aws_instance" "app_failover_b" {
   instance_type          = "t3.micro"
   subnet_id              = module.my-network-stack.private_subnets[1]
   vpc_security_group_ids = [aws_security_group.ec2_sg.id]
+  iam_instance_profile   = aws_iam_instance_profile.ec2_ssm.name
 
   metadata_options {
     http_endpoint = "enabled"
