@@ -26,3 +26,7 @@ output "rds_port" {
 output "rds-az" {
   value = aws_db_instance.rental_estimator_db.availability_zone
 }
+
+output "db_secret_arn" {
+  value = aws_db_instance.rental_estimator_db.master_user_secret[0].secret_arn
+}

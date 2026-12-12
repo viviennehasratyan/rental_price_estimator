@@ -39,13 +39,13 @@ variable "db_name" {
   default     = "rental_estimator"
 }
 
-# variable "db_username" {
-#   type        = string
-#   description = "Master database username"
-#   default     = "postgres_admin"
-# }
+variable "db_username" {
+  type        = string
+  description = "Master database username"
+  default     = "postgres_admin"
+}
 
-# variable "db_password" {
+# variable "db_pass" {
 #   type        = string
 #   description = "Master database password (pass via TF_VAR_db_password)"
 #   sensitive   = true
