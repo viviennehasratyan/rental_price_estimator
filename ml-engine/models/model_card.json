@@ -1,0 +1,149 @@
+{
+  "model_version": "rentscope-20261210-1551-extra-trees",
+  "trained_at": "2026-12-10T15:51:35.847541+00:00",
+  "algorithm": "Extra trees",
+  "target": "monthly rent in AMD (model fitted on log scale)",
+  "features": [
+    "district",
+    "area_sqm",
+    "rooms",
+    "floor",
+    "total_floors",
+    "floor_ratio"
+  ],
+  "data": {
+    "source": "db",
+    "rows_loaded": 14949,
+    "usable_rows": 14949,
+    "rows_excluded_as_extreme": 17,
+    "rows_used": 14932,
+    "train_rows": 11947,
+    "test_rows": 2985,
+    "sources": {
+      "List.am": 14566,
+      "WSE.am": 158,
+      "Kvartal.am": 93,
+      "Estate.am": 62,
+      "Bnakaran.com": 53
+    }
+  },
+  "validation": {
+    "method": "Group hold-out (20% of apartments) + 5-fold GroupKFold CV on the rest; repeated listings of one apartment never span train and test.",
+    "cross_validation": [
+      {
+        "model": "Ridge regression",
+        "mae_amd": 94744.46172551697,
+        "rmse_amd": 171245.82240040373,
+        "r2": 0.5169213392933029,
+        "median_abs_pct_error": 14.490483220876285
+      },
+      {
+        "model": "Random forest",
+        "mae_amd": 89675.58973734987,
+        "rmse_amd": 146942.66408406614,
+        "r2": 0.6443083244434056,
+        "median_abs_pct_error": 13.950504141724293
+      },
+      {
+        "model": "Extra trees",
+        "mae_amd": 88482.84476240512,
+        "rmse_amd": 146809.41980862845,
+        "r2": 0.6449530982677598,
+        "median_abs_pct_error": 13.781061874293954
+      },
+      {
+        "model": "Gradient boosting",
+        "mae_amd": 89778.88063118301,
+        "rmse_amd": 148045.37648647177,
+        "r2": 0.6389498082085834,
+        "median_abs_pct_error": 13.928846565495123
+      }
+    ],
+    "test": {
+      "mae_amd": 90761.20787488631,
+      "rmse_amd": 150632.62783853785,
+      "r2": 0.6473580324852759,
+      "median_abs_pct_error": 14.209462060488596
+    },
+    "median_baseline_test": {
+      "mae_amd": 150304.37609380233,
+      "rmse_amd": 262385.86503195437,
+      "r2": -0.06998271451579563,
+      "median_abs_pct_error": 23.695
+    }
+  },
+  "interval": {
+    "level": 0.8,
+    "method": "Quantiles of out-of-fold log residuals (split-conformal style)",
+    "log_residual_low": -0.2744126016439648,
+    "log_residual_high": 0.29072911239618904,
+    "test_coverage": 0.7979899497487437
+  },
+  "feature_importance": [
+    {
+      "feature": "area_sqm",
+      "importance": 0.0906762148893549
+    },
+    {
+      "feature": "district",
+      "importance": 0.07684110759606197
+    },
+    {
+      "feature": "rooms",
+      "importance": 0.019481146705368935
+    },
+    {
+      "feature": "total_floors",
+      "importance": 0.017496970687177982
+    },
+    {
+      "feature": "floor",
+      "importance": 0.004090458081518955
+    },
+    {
+      "feature": "floor_ratio",
+      "importance": 0.00031867981444197446
+    }
+  ],
+  "input_ranges": {
+    "area_sqm": {
+      "min": 9.0,
+      "p01": 32.0,
+      "p99": 210.0,
+      "max": 505.0
+    },
+    "rooms": {
+      "min": 1.0,
+      "p01": 1.0,
+      "p99": 4.0,
+      "max": 8.0
+    },
+    "floor": {
+      "min": 1.0,
+      "p01": 1.0,
+      "p99": 17.0,
+      "max": 22.0
+    },
+    "total_floors": {
+      "min": 1.0,
+      "p01": 2.0,
+      "p99": 21.0,
+      "max": 32.0
+    }
+  },
+  "district_counts": {
+    "Kentron": 5802,
+    "Arabkir": 3793,
+    "Ajapnyak": 1139,
+    "Davtashen": 847,
+    "Kanaker-Zeytun": 787,
+    "Nor Nork": 597,
+    "Avan": 591,
+    "Malatia-Sebastia": 587,
+    "Shengavit": 444,
+    "Erebuni": 213,
+    "Nork-Marash": 130,
+    "Nubarashen": 2
+  },
+  "min_district_records": 15
+}

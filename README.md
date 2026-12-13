@@ -147,3 +147,11 @@ See `BUILDING_TYPE_ML_INTEGRATION.md` for the existing-database backup, additive
 A trained Extra Trees model is saved at `models/extra_trees.joblib`. The prediction helper is `ml-engine/predict.py`; it maps `is_new_build=True` to a New Build category and preserves known construction material in combined categories. The current backend `backend/app/main.py` is empty, so this package does not yet expose the model through an HTTP API.
 
 For the existing local PostgreSQL instance, the guarded one-command integration is `bash scripts/apply_database_integration.sh`. It creates a database backup and requires you to type `APPLY` before migration/backfill/import writes begin.
+## RentScope application
+
+The web application (React frontend, FastAPI backend, fair-rent model) lives in
+`frontend/`, `backend/` and `ml-engine/`.
+
+- Setup, local run, training and API: [docs/rentscope-app.md](docs/rentscope-app.md)
+- Model evaluation: [docs/model-evaluation.md](docs/model-evaluation.md)
+- AWS deployment: [deploy/AWS_DEPLOYMENT.md](deploy/AWS_DEPLOYMENT.md)
