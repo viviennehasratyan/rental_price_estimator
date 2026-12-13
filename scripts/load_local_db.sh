@@ -23,7 +23,8 @@ if [ "$(psql_db -Atc "select to_regclass('public.listings') is not null")" != "t
   psql_db < database/schema_corrected.sql
 fi
 
-# Reference rows the importer needs but schema_corrected.sql does not seed yet.
+# schema_corrected.sql now seeds these itself; kept for databases created
+# before that, where it is a no-op.
 psql_db <<'SQL'
 INSERT INTO sources (name, base_url) VALUES
   ('List.am', 'https://www.list.am'),
@@ -33,6 +34,9 @@ ON CONFLICT (name) DO NOTHING;
 INSERT INTO currencies (currency_code, name, symbol) VALUES ('RUB', 'Russian Ruble', '₽')
 ON CONFLICT (currency_code) DO NOTHING;
 SQL
+
+# Bring an older local database up to the current schema.
+psql_db < database/migrations/001_price_history_and_rent_limits.sql
 
 if [ "$(psql_db -Atc "select count(*) from listings")" = "0" ]; then
   echo "Importing listings with cleaning/import_to_db.py"

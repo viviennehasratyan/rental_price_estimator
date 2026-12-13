@@ -71,10 +71,15 @@ CREATE TABLE property_types (
 -- INITIAL REFERENCE DATA
 -- =========================================
 
+-- Every source the cleaned dataset carries, so a fresh load can take the
+-- dataset without a side script adding the missing ones.
 INSERT INTO sources (name, base_url)
 VALUES
     ('Bnakaran.com', 'https://www.bnakaran.com'),
-    ('Estate.am', 'https://www.estate.am')
+    ('Estate.am', 'https://www.estate.am'),
+    ('List.am', 'https://www.list.am'),
+    ('Kvartal.am', 'https://kvartal.am'),
+    ('WSE.am', 'https://wse.am')
 ON CONFLICT (name) DO NOTHING;
 
 
@@ -82,7 +87,8 @@ INSERT INTO currencies (currency_code, name, symbol)
 VALUES
     ('AMD', 'Armenian Dram', '֏'),
     ('USD', 'US Dollar', '$'),
-    ('EUR', 'Euro', '€')
+    ('EUR', 'Euro', '€'),
+    ('RUB', 'Russian Ruble', '₽')
 ON CONFLICT (currency_code) DO NOTHING;
 
 
@@ -1003,3 +1009,21 @@ ALTER TABLE properties
 
 
 
+
+
+-- =========================================
+-- 15. PRICE HISTORY AND VALUATION GUARDS
+-- =========================================
+-- Also shipped as database/migrations/001_price_history_and_rent_limits.sql
+-- for databases that are already loaded.
+
+-- Monthly rent valuations stay inside the plausible band taken from the
+-- dataset's own price statistics; see ml-engine/rentscope_ml/limits.py.
+-- Sale valuations are a different order of magnitude and are not bounded here.
+ALTER TABLE valuation_results
+    ADD CONSTRAINT chk_valuation_monthly_rent_band
+    CHECK (
+        transaction_type <> 'rent'
+        OR rental_period <> 'monthly'
+        OR estimated_price_amd BETWEEN 30000 AND 5000000
+    );

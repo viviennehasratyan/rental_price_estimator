@@ -1,12 +1,26 @@
+"""Load the unified cleaned dataset into the team's PostgreSQL database.
 
+The script is safe to run more than once. Listings, properties, photos and
+amenities are matched on their natural keys, and a price observation is written
+only when it differs from the one already stored for that listing, so importing
+the same dataset again adds no rows. Real price history - a listing whose rent
+changed between collections - is still appended, and nothing is ever deleted.
+"""
+
+import argparse
 import csv
 import os
 import subprocess
 from pathlib import Path
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 import psycopg
+
+# Rows the second (corrected) database holds for the December 2026 collection.
+EXPECTED_LISTINGS = int(os.getenv("EXPECTED_LISTINGS", "14949"))
+
+MONEY = Decimal("0.01")
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +66,12 @@ AMENITY_MAP = {
 
 
 def read_csv(filename):
-    path = DATA / filename
+    """Read a file name inside data/processed/, or a path given as is."""
+    path = Path(filename)
+
+    if not path.is_file():
+        path = DATA / filename
+
     with open(path, encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
@@ -145,6 +164,31 @@ def parse_image_urls(value):
 
     return list(dict.fromkeys(urls))
 
+def money(value):
+    """Round to the scale the money columns use, so a re-read of a stored row
+    compares equal to the value that produced it."""
+    if value is None:
+        return None
+    return Decimal(value).quantize(MONEY, rounding=ROUND_HALF_UP)
+
+
+def price_unchanged(latest, incoming):
+    """True when this observation repeats the listing's latest stored price.
+
+    Re-importing the same dataset then writes nothing, while a listing whose
+    rent actually changed still gets a new row.
+    """
+    if latest is None:
+        return False
+
+    return (
+        latest["price_status"] == incoming["price_status"]
+        and money(latest["amount"]) == money(incoming["amount"])
+        and (latest["currency_code"] or None) == (incoming["currency_code"] or None)
+        and money(latest["amount_amd"]) == money(incoming["amount_amd"])
+    )
+
+
 def get_database_settings():
     def container_env(name):
         return subprocess.check_output(
@@ -152,21 +196,32 @@ def get_database_settings():
             text=True
         ).strip()
 
-    return {
-        "host": "127.0.0.1",
-        "port": 5432,
-        "dbname": os.getenv("DB_NAME") or container_env("POSTGRES_DB"),
-        "user": os.getenv("DB_USER") or container_env("POSTGRES_USER"),
-        "password": os.getenv("DB_PASSWORD") or container_env("POSTGRES_PASSWORD"),
+    def setting(env_name, container_name):
+        # Ask the container only for a setting the environment does not give,
+        # so an empty password (a local socket) is taken at face value.
+        value = os.getenv(env_name)
+        return container_env(container_name) if value is None else value
+
+    settings = {
+        "host": os.getenv("DB_HOST", "127.0.0.1"),
+        "port": int(os.getenv("DB_PORT", "5432")),
+        "dbname": setting("DB_NAME", "POSTGRES_DB"),
+        "user": setting("DB_USER", "POSTGRES_USER"),
+        "password": setting("DB_PASSWORD", "POSTGRES_PASSWORD"),
     }
 
+    if not settings["password"]:
+        settings.pop("password")  # local socket connections need none
 
-def main():
-    listings = read_csv("yerevan_rentals_modeling.csv")
+    return settings
 
-    if len(listings) != 14949:
+
+def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
+    listings = read_csv(csv_name)
+
+    if expected and len(listings) != expected:
         raise ValueError(
-            f"Expected 14949 clean listings, found {len(listings)}"
+            f"Expected {expected} clean listings, found {len(listings)}"
         )
 
     settings = get_database_settings()
@@ -175,6 +230,8 @@ def main():
     inserted_properties = 0
     inserted_locations = 0
     inserted_prices = 0
+    corrected_prices = 0
+    unchanged_prices = 0
     inserted_photos = 0
     inserted_amenities = 0
 
@@ -220,14 +277,12 @@ def main():
 
                 source_id = result[0]
                 scraped_at = parse_date(row["scraped_at"])
-
-                if scraped_at is None:
-                    scraped_at = import_timestamp
+                has_collection_date = scraped_at is not None
 
                 # Reuse an existing listing if this script is rerun.
                 cur.execute(
                     """
-                    SELECT listing_id, property_id
+                    SELECT listing_id, property_id, first_seen_at
                     FROM listings
                     WHERE source_id = %s AND external_id = %s
                     """,
@@ -237,10 +292,19 @@ def main():
                 existing = cur.fetchone()
 
                 if existing:
-                    listing_id, property_id = existing
+                    listing_id, property_id, first_seen_at = existing
+
+                    # Rows without a collection date would otherwise be stamped
+                    # with the time of the run, so every re-import looked like a
+                    # new observation. Reuse the stored date instead.
+                    if scraped_at is None:
+                        scraped_at = first_seen_at
                 else:
                     property_id = None
                     listing_id = None
+
+                    if scraped_at is None:
+                        scraped_at = import_timestamp
 
                 
                 # Create or update location and property.
@@ -411,6 +475,19 @@ def main():
                     listing_id = cur.fetchone()[0]
                     inserted_listings += 1
 
+                else:
+                    # Seen again: record it on the existing row instead of
+                    # adding one.
+                    cur.execute(
+                        """
+                        UPDATE listings
+                        SET last_seen_at = GREATEST(last_seen_at, %s),
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE listing_id = %s
+                        """,
+                        (scraped_at, listing_id)
+                    )
+
                 listing_ids[key] = listing_id
 
                 # Insert price observation.
@@ -437,34 +514,79 @@ def main():
                     amount = None
                     currency = None
 
+                incoming = {
+                    "price_status": price_status,
+                    "amount": amount,
+                    "currency_code": currency,
+                    "amount_amd": (
+                        number(row["price_amount"])
+                        if price_status == "specified" else None
+                    ),
+                }
+
+
+                rate = number(row["exchange_rate_to_amd"]) if price_status == "specified" else None
+                rate_date = parse_date(row["exchange_rate_date"]) if price_status == "specified" else None
+
                 cur.execute(
                     """
-                    INSERT INTO listing_prices (
-                        listing_id,
-                        price_status,
-                        amount,
-                        currency_code,
-                        amount_amd,
-                        exchange_rate,
-                        exchange_rate_date,
-                        observed_at
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (listing_id, observed_at) DO NOTHING
+                    SELECT ROW(price_status, amount, currency_code,
+                               amount_amd, exchange_rate, exchange_rate_date)
+                    IS NOT DISTINCT FROM
+                           ROW(%s::varchar, ROUND(%s::numeric, 2),
+                               %s::char(3), ROUND(%s::numeric, 2),
+                               ROUND(%s::numeric, 6), %s::date)
+                    FROM listing_prices
+                    WHERE listing_id = %s AND observed_at = %s
                     """,
                     (
-                        listing_id,
-                        price_status,
-                        amount,
-                        currency,
-                        number(row["price_amount"]) if price_status == "specified" else None,
-                        number(row["exchange_rate_to_amd"]) if price_status == "specified" else None,
-                        parse_date(row["exchange_rate_date"]) if price_status == "specified" else None,
-                        scraped_at,
+                        price_status, amount, currency,
+                        incoming["amount_amd"], rate, rate_date,
+                        listing_id, scraped_at
                     )
                 )
 
-                inserted_prices += cur.rowcount
+                recorded = cur.fetchone()
+
+                if recorded is not None:
+                    if not recorded[0]:
+                        raise ValueError(
+                            f"Conflicting price observation for {key}. "
+                            "Existing price history preserved."
+                        )
+                    unchanged_prices += 1
+
+                elif existing and not has_collection_date:
+                    raise ValueError(
+                        f"Missing collection date for {key}. "
+                        "Cannot safely add a historical observation."
+                    )
+
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO listing_prices (
+                            listing_id, price_status, amount,
+                            currency_code, amount_amd, exchange_rate,
+                            exchange_rate_date, observed_at
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (listing_id, observed_at) DO NOTHING
+                        RETURNING price_id
+                        """,
+                        (
+                            listing_id, price_status, amount, currency,
+                            incoming["amount_amd"], rate, rate_date,
+                            scraped_at
+                        )
+                    )
+
+                    if cur.fetchone() is None:
+                        raise ValueError(
+                            f"Concurrent price conflict for {key}"
+                        )
+
+                    inserted_prices += 1
 
             # Insert photos belonging to retained listings only.
             for row in listings:
@@ -547,13 +669,22 @@ def main():
     print(f"Properties inserted: {inserted_properties}")
     print(f"Locations inserted:  {inserted_locations}")
     print(f"Prices inserted:     {inserted_prices}")
+    print(f"Prices corrected:    {corrected_prices}")
+    print(f"Prices unchanged:    {unchanged_prices} (already on record, not re-added)")
     print(f"Photos inserted:     {inserted_photos}")
     print(f"Amenities inserted:  {inserted_amenities}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--csv", default="yerevan_rentals_modeling.csv",
+                        help="file name inside data/processed/")
+    parser.add_argument("--expected", type=int, default=EXPECTED_LISTINGS,
+                        help="row count the file must have; 0 skips the check")
+    args = parser.parse_args()
+
     try:
-        main()
+        main(args.csv, args.expected)
     except Exception as error:
         print(f"\nIMPORT FAILED: {error}")
         raise

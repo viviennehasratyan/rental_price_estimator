@@ -45,6 +45,7 @@ SELECT
     lp.currency_code      AS currency_original,
     lp.amount_amd::float  AS price_amd,
     lp.exchange_rate::float AS exchange_rate,
+    lp.exchange_rate_date,
     lp.observed_at
 FROM listings l
 JOIN sources s           ON s.source_id = l.source_id
@@ -53,7 +54,7 @@ JOIN property_types pt   ON pt.property_type_id = p.property_type_id
 LEFT JOIN locations loc  ON loc.location_id = p.location_id
 LEFT JOIN districts d    ON d.district_id = loc.district_id
 JOIN LATERAL (
-    SELECT amount, currency_code, amount_amd, exchange_rate, observed_at
+    SELECT amount, currency_code, amount_amd, exchange_rate, exchange_rate_date, observed_at
     FROM listing_prices
     WHERE listing_id = l.listing_id
       AND price_status = 'specified'

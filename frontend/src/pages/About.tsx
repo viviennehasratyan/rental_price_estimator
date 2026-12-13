@@ -1,6 +1,7 @@
 import { ErrorState, Loading, SectionLabel } from "../components/States";
+import { useMoney } from "../lib/currency";
 import { api } from "../lib/api";
-import { amd, n } from "../lib/format";
+import { n } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 const STEPS = [
@@ -17,6 +18,7 @@ const STEPS = [
 ];
 
 export default function About() {
+  const { money } = useMoney();
   const meta = useApi(() => api.meta(), []);
   const overview = useApi(() => api.overview(), []);
   const m = meta.data?.model;
@@ -91,21 +93,21 @@ export default function About() {
                     {m.validation.cross_validation.map((r) => (
                       <tr key={r.model} className={`border-b border-white/10 ${r.model === m.algorithm ? "text-coral" : ""}`}>
                         <td className="py-2">{r.model}{r.model === m.algorithm ? " (selected)" : ""}</td>
-                        <td className="py-2 text-right">{amd(r.mae_amd)}</td>
-                        <td className="py-2 text-right">{amd(r.rmse_amd)}</td>
+                        <td className="py-2 text-right">{money(r.mae_amd)}</td>
+                        <td className="py-2 text-right">{money(r.rmse_amd)}</td>
                         <td className="py-2 text-right">{r.r2.toFixed(3)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 <div className="mt-8 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 sm:grid-cols-4">
-                  <Metric k="Test MAE" v={amd(m.validation.test.mae_amd)} />
-                  <Metric k="Test RMSE" v={amd(m.validation.test.rmse_amd)} />
+                  <Metric k="Test MAE" v={money(m.validation.test.mae_amd)} />
+                  <Metric k="Test RMSE" v={money(m.validation.test.rmse_amd)} />
                   <Metric k="Test R²" v={m.validation.test.r2.toFixed(3)} />
                   <Metric k={`${Math.round(m.interval.level * 100)}% range coverage`} v={`${(m.interval.test_coverage * 100).toFixed(1)}%`} />
                 </div>
                 <p className="mt-5 text-xs text-paper/50">
-                  Median-price baseline on the same test set: MAE {amd(m.validation.median_baseline_test.mae_amd)}, R²{" "}
+                  Median-price baseline on the same test set: MAE {money(m.validation.median_baseline_test.mae_amd)}, R²{" "}
                   {m.validation.median_baseline_test.r2.toFixed(3)}. Trained on {n(m.data.rows_used)} listings
                   ({n(m.data.rows_excluded_as_extreme)} extreme rent-per-m² values excluded from fitting). Version{" "}
                   {m.model_version}.

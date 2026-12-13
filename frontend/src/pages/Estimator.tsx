@@ -2,14 +2,15 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { HBar } from "../components/Charts";
 import { ErrorState, Loading, SectionLabel } from "../components/States";
+import { useCurrency, useMoney } from "../lib/currency";
 import { api, type EstimateInput, type EstimateResult, type Meta } from "../lib/api";
-import { amd, featureLabel, n, pct, perSqm, usd } from "../lib/format";
+import { featureLabel, n, pct, priceBand, convertPriceInput } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
-type Form = { district: string; area: string; rooms: string; floor: string; total: string; price: string; currency: "AMD" | "USD" };
-const EMPTY: Form = { district: "", area: "", rooms: "", floor: "", total: "", price: "", currency: "AMD" };
+type Form = { district: string; area: string; rooms: string; floor: string; total: string; price: string };
+const EMPTY: Form = { district: "", area: "", rooms: "", floor: "", total: "", price: "" };
 
-function validate(f: Form): Partial<Record<keyof Form, string>> {
+function validate(f: Form, band: ReturnType<typeof priceBand>): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
   if (!f.district) e.district = "Choose a district.";
@@ -26,19 +27,44 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (floor != null && total != null && !e.floor && !e.total && floor > total) e.floor = "Floor cannot exceed the building's total floors.";
   const price = num(f.price);
   if (price != null && (!Number.isFinite(price) || price <= 0)) e.price = "Price must be a positive number.";
+  else if (price != null && band && price < band.min)
+    e.price = `A monthly rent below ${band.minLabel} is not plausible; check the amount and the currency.`;
+  else if (price != null && band && price > band.max)
+    e.price = `A monthly rent above ${band.maxLabel} is not plausible; check the amount and the currency.`;
   return e;
 }
 
 export default function Estimator() {
   const meta = useApi(() => api.meta(), []);
+  // The header switch decides the currency for both the figures shown and the
+  // price typed in, so the two can never disagree.
+  const { currency, setCurrency, rate } = useCurrency();
   const [form, setForm] = useState<Form>(EMPTY);
+  const [priceCurrency, setPriceCurrency] =
+    useState<"AMD" | "USD">("AMD");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<EstimateResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  const errors = validate(form);
-  const set = (k: keyof Form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const band = priceBand(meta.data?.limits, currency, rate?.amd_per_usd ?? null);
+  const originalBand = priceBand(
+    meta.data?.limits, priceCurrency,
+    rate?.amd_per_usd ?? null
+  );
+
+  const errors = validate(form, originalBand && band
+    ? { ...originalBand, minLabel: band.minLabel, maxLabel: band.maxLabel }
+    : originalBand);
+
+  const displayPrice = convertPriceInput(
+    form.price, priceCurrency, currency,
+    rate?.amd_per_usd ?? null
+  );
+  const set = (k: keyof Form) => (v: string) => {
+    if (k === "price") setPriceCurrency(currency);
+    setForm((f) => ({ ...f, [k]: v }));
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -53,7 +79,7 @@ export default function Estimator() {
       floor: form.floor ? Number(form.floor) : null,
       total_floors: form.total ? Number(form.total) : null,
       advertised_price: form.price ? Number(form.price) : null,
-      currency: form.currency,
+      currency: form.price ? priceCurrency : currency,
     };
     try {
       const r = await api.estimate(body);
@@ -118,18 +144,26 @@ export default function Estimator() {
 
               <Fieldset title="Advertised price (optional)">
                 <div className="grid grid-cols-[1fr_7rem] gap-4">
-                  <Field label="Monthly rent" error={show("price")}>
-                    <input className="field num" inputMode="decimal" value={form.price} onChange={(e) => set("price")(e.target.value)} aria-invalid={!!show("price")} placeholder="e.g. 400000" />
+                  <Field label={`Monthly rent, ${currency}`} error={show("price")}>
+                    <input className="field num" inputMode="decimal" value={displayPrice} onChange={(e) => set("price")(e.target.value)} aria-invalid={!!show("price")} placeholder={currency === "USD" ? "e.g. 1100" : "e.g. 400000"} />
                   </Field>
                   <Field label="Currency">
-                    <select className="field" value={form.currency} onChange={(e) => set("currency")(e.target.value)}>
+                    <select className="field" value={currency} onChange={(e) => setCurrency(e.target.value as "AMD" | "USD")} aria-label="Currency for prices">
                       <option value="AMD">AMD</option>
-                      <option value="USD" disabled={!meta.data.usd_rate_amd}>USD</option>
+                      <option value="USD" disabled={!rate}>USD</option>
                     </select>
                   </Field>
                 </div>
-                {form.currency === "USD" && meta.data.usd_rate_amd && (
-                  <p className="text-xs text-muted">Converted at {meta.data.usd_rate_amd} AMD per USD, the rate stored with the listing data.</p>
+                {currency === "USD" && rate && (
+                  <p className="text-xs text-muted">
+                    Prices are converted at {rate.amd_per_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD per USD
+                    ({rate.source}, {rate.as_of}). The whole app uses this rate.
+                  </p>
+                )}
+                {band && (
+                  <p className="text-xs text-muted">
+                    Accepted range: {band.minLabel} to {band.maxLabel} per month.
+                  </p>
                 )}
               </Fieldset>
 
@@ -188,6 +222,7 @@ function Field({ label, required, error, children }: { label: string; required?:
 }
 
 function Placeholder({ meta }: { meta: Meta | null }) {
+  const { money } = useMoney();
   const m = meta?.model;
   return (
     <div className="flex h-full min-h-[420px] flex-col justify-between bg-deep p-8 text-paper md:p-10">
@@ -204,7 +239,7 @@ function Placeholder({ meta }: { meta: Meta | null }) {
             </div>
             <div>
               <dt className="text-paper/60">Typical error (MAE)</dt>
-              <dd className="num mt-1 text-lg font-bold">{amd(m.validation.test.mae_amd)}</dd>
+              <dd className="num mt-1 text-lg font-bold">{money(m.validation.test.mae_amd)}</dd>
             </div>
             <div>
               <dt className="text-paper/60">Model</dt>
@@ -218,8 +253,8 @@ function Placeholder({ meta }: { meta: Meta | null }) {
 }
 
 function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
+  const { money, otherMoney, perSqm, currency, amdPerUsd } = useMoney();
   const model = meta?.model;
-  const rate = r.usd_rate_amd;
   const importance = useMemo(
     () => (model?.feature_importance ?? []).filter((f) => f.importance > 0).map((f) => ({ label: featureLabel[f.feature] ?? f.feature, value: f.importance })),
     [model],
@@ -257,8 +292,10 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
             {r.input.district} · {r.input.area_sqm} m²{r.input.rooms ? ` · ${r.input.rooms} rooms` : ""}
           </p>
         </div>
-        <p className="num mt-4 font-display text-5xl md:text-7xl">{amd(e.estimate_amd)}</p>
-        {rate && <p className="num mt-1 text-paper/60">{usd(e.estimate_amd, rate)} per month</p>}
+        <p className="num mt-4 font-display text-5xl md:text-7xl">{money(e.estimate_amd)}</p>
+        {amdPerUsd && (
+          <p className="num mt-1 text-paper/60">{otherMoney(e.estimate_amd)} per month at {r.exchange_rate.amd_per_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD per USD</p>
+        )}
 
         <div className="mt-10">
           <div className="relative h-14">
@@ -272,8 +309,8 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
             )}
           </div>
           <div className="num flex justify-between text-xs text-paper/70">
-            <span>Low {amd(e.low_amd)}</span>
-            <span>High {amd(e.high_amd)}</span>
+            <span>Low {money(e.low_amd)}</span>
+            <span>High {money(e.high_amd)}</span>
           </div>
           <p className="mt-3 text-xs text-paper/50">
             Coral band: {Math.round(e.interval_level * 100)}% range. On held-out test listings, {model ? `${(model.interval.test_coverage * 100).toFixed(1)}%` : "a share"} of actual rents fell inside it.
@@ -295,8 +332,8 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
           <SectionLabel>Advertised price</SectionLabel>
           <p className={`mt-4 font-display text-3xl ${verdict.tone}`}>{verdict.text}</p>
           <div className="mt-6 grid gap-px bg-line sm:grid-cols-3">
-            <Cell label="Advertised rent" value={amd(c.advertised_amd)} sub={r.input.currency === "USD" ? `${n(r.input.advertised_price)} USD entered` : undefined} />
-            <Cell label="Difference from estimate" value={`${c.difference_amd > 0 ? "+" : ""}${amd(c.difference_amd)}`} />
+            <Cell label="Advertised rent" value={money(c.advertised_amd)} sub={r.input.currency !== currency ? `entered as ${n(r.input.advertised_price)} ${r.input.currency}` : undefined} />
+            <Cell label="Difference from estimate" value={`${c.difference_amd > 0 ? "+" : ""}${money(c.difference_amd)}`} />
             <Cell label="Percentage difference" value={pct(c.difference_pct, 1)} />
           </div>
           <p className="mt-3 text-sm text-slate">
@@ -337,7 +374,7 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
             {model && <Row k="Algorithm" v={model.algorithm} />}
             {model && <Row k="Training listings" v={n(model.data.rows_used)} />}
             {model && <Row k={`Listings in ${r.input.district}`} v={n(model.district_counts[r.input.district])} />}
-            {model && <Row k="Test MAE / R²" v={`${amd(model.validation.test.mae_amd)} / ${model.validation.test.r2.toFixed(2)}`} />}
+            {model && <Row k="Test MAE / R²" v={`${money(model.validation.test.mae_amd)} / ${model.validation.test.r2.toFixed(2)}`} />}
           </dl>
           <p className="mt-4 text-xs text-muted">
             Estimates are informational and depend on the data collected in December 2026. <Link to="/about" className="underline">Methodology and limitations</Link>
@@ -349,6 +386,7 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
 }
 
 function Comparables({ r }: { r: EstimateResult }) {
+  const { money, perSqm } = useMoney();
   return (
     <section>
       <SectionLabel>Similar apartments in your area</SectionLabel>
@@ -377,7 +415,7 @@ function Comparables({ r }: { r: EstimateResult }) {
                   <td className="py-2.5 pr-3">{c.rooms ?? "—"}</td>
                   <td className="py-2.5 pr-3">{c.floor ? `${c.floor}${c.total_floors ? ` / ${c.total_floors}` : ""}` : "—"}</td>
                   <td className="py-2.5 pr-3 text-right font-semibold">
-                    {amd(c.rent_amd)}
+                    {money(c.rent_amd)}
                     {c.currency_original && c.currency_original !== "AMD" && (
                       <span className="block text-xs font-normal text-muted">listed as {n(c.rent_original)} {c.currency_original}</span>
                     )}

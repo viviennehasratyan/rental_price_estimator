@@ -31,6 +31,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+export interface ExchangeRate {
+  amd_per_usd: number;
+  source: string;
+  as_of: string;
+}
+
+export interface RentLimits {
+  rent_min_amd: number;
+  rent_max_amd: number;
+  rent_typical_min_amd: number;
+  rent_typical_max_amd: number;
+}
+
 export interface Summary {
   listings: number;
   median_rent_amd?: number;
@@ -79,6 +92,8 @@ export interface Meta {
   districts: { name: string; listings: number }[];
   min_district_records: number;
   usd_rate_amd: number | null;
+  exchange_rate: ExchangeRate;
+  limits: RentLimits;
   model: ModelCard | null;
   model_error: string | null;
   loaded_at: string;
@@ -89,12 +104,15 @@ export interface Overview extends Summary {
   districts_covered: number;
   sources: Record<string, number>;
   usd_rate_amd: number | null;
+  exchange_rate: ExchangeRate;
 }
 
 export interface DistrictsResponse {
   total_listings: number;
   city_median_rent_per_sqm_amd: number | null;
   min_district_records: number;
+  usd_rate_amd: number | null;
+  exchange_rate: ExchangeRate;
   districts: DistrictRow[];
 }
 
@@ -150,6 +168,8 @@ export interface EstimateResult {
   comparables_considered: number;
   district_stats: Summary;
   usd_rate_amd: number | null;
+  exchange_rate: ExchangeRate;
+  limits: RentLimits;
 }
 
 export interface AnomalyRow {
@@ -186,6 +206,9 @@ export interface AnalyzeResult {
   typical_low_per_sqm_amd?: number;
   typical_high_per_sqm_amd?: number;
   method?: string;
+  warnings?: string[];
+  usd_rate_amd?: number | null;
+  exchange_rate?: ExchangeRate;
 }
 
 export interface Trends {

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, model_validator
 from . import config
 from .market import (DataUnavailable, apply_filters, comparables, detect_anomalies, district_table,
                      histogram, market, rooms_breakdown, summary)
+from rentscope_ml import limits
 
 logging.basicConfig(level=config.LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("rentscope.api")
@@ -86,6 +87,8 @@ def meta():
         "districts": [{"name": d, "listings": int((df["district"] == d).sum())} for d in all_districts(df)],
         "min_district_records": config.MIN_DISTRICT_RECORDS,
         "usd_rate_amd": snap.usd_rate,
+        "exchange_rate": snap.rate.payload(),
+        "limits": limits.payload(),
         "model": predictor.card if predictor else None,
         "model_error": model_error,
         "loaded_at": datetime.fromtimestamp(snap.loaded_at, timezone.utc).isoformat(),
@@ -110,6 +113,7 @@ def market_overview():
         "districts_covered": int(df["district"].nunique()),
         "sources": df["source"].value_counts().to_dict(),
         "usd_rate_amd": snap.usd_rate,
+        "exchange_rate": snap.rate.payload(),
     })
     return clean(s)
 
@@ -117,24 +121,29 @@ def market_overview():
 @app.get("/api/market/districts")
 def market_districts(rooms: Literal["1", "2", "3", "4+"] | None = None,
                      min_area: float | None = Query(None, ge=0), max_area: float | None = Query(None, ge=0)):
-    df = frame()
+    snap = market.snapshot()
+    df = snap.frame
     sub = apply_filters(df, rooms, min_area, max_area)
     return clean({"filters": {"rooms": rooms, "min_area": min_area, "max_area": max_area},
                   "total_listings": int(len(sub)),
                   "city_median_rent_per_sqm_amd": float(sub["price_per_sqm"].median()) if len(sub) else None,
                   "min_district_records": config.MIN_DISTRICT_RECORDS,
+                  "usd_rate_amd": snap.usd_rate,
+                  "exchange_rate": snap.rate.payload(),
                   "districts": district_table(sub, all_districts(df))})
 
 
 @app.get("/api/market/districts/{district}")
 def market_district(district: str, rooms: Literal["1", "2", "3", "4+"] | None = None,
                     min_area: float | None = Query(None, ge=0), max_area: float | None = Query(None, ge=0)):
-    df = frame()
+    snap = market.snapshot()
+    df = snap.frame
     if district not in all_districts(df):
         raise HTTPException(404, f"No listings for district '{district}'")
     sub = apply_filters(df[df["district"] == district], rooms, min_area, max_area)
     s = summary(sub)
     return clean({"district": district, **s, "sufficient": s["listings"] >= config.MIN_DISTRICT_RECORDS,
+                  "usd_rate_amd": snap.usd_rate, "exchange_rate": snap.rate.payload(),
                   "rent_histogram": histogram(sub["price_amd"]),
                   "rent_per_sqm_histogram": histogram(sub["price_per_sqm"]),
                   "rooms": rooms_breakdown(sub)})
@@ -142,9 +151,11 @@ def market_district(district: str, rooms: Literal["1", "2", "3", "4+"] | None = 
 
 @app.get("/api/market/distribution")
 def market_distribution(district: str | None = None):
-    df = frame()
+    snap = market.snapshot()
+    df = snap.frame
     sub = df[df["district"] == district] if district else df
     return clean({"district": district, "listings": int(len(sub)),
+                  "usd_rate_amd": snap.usd_rate, "exchange_rate": snap.rate.payload(),
                   "rent_histogram": histogram(sub["price_amd"]),
                   "rent_per_sqm_histogram": histogram(sub["price_per_sqm"]),
                   "rooms": rooms_breakdown(sub)})
@@ -199,13 +210,28 @@ def estimate(body: EstimateIn):
                                                body.total_floors)
     comps, considered = comparables(df, body.district, body.area_sqm, body.rooms, body.floor, body.total_floors)
     district_stats = summary(df[df["district"] == body.district])
+    # The advertised price is converted once, with the snapshot's rate, before
+    # anything is compared against it.
+    advertised_amd = (snap.rate.to_amd(body.advertised_price, body.currency)
+                      if body.advertised_price else None)
+    bad_price = limits.rejection(advertised_amd, "The advertised rent")
+    if bad_price:
+        raise HTTPException(422, bad_price)
+    price_note = limits.warning(advertised_amd, "The advertised rent")
+    if price_note:
+        warnings = [*warnings, price_note]
+
     base = {"model_version": predictor.version, "predicted_at": datetime.now(timezone.utc).isoformat(),
             "input": body.model_dump(), "comparables": comps, "comparables_considered": considered,
-            "district_stats": district_stats, "usd_rate_amd": snap.usd_rate}
+            "district_stats": district_stats, "usd_rate_amd": snap.usd_rate,
+            "exchange_rate": snap.rate.payload(), "limits": limits.payload()}
     if refusal:
         return clean({**base, "estimate": None, "refusal": refusal, "warnings": warnings})
 
     est = predictor.predict(body.district, body.area_sqm, body.rooms, body.floor, body.total_floors)
+    if est.refusal:
+        return clean({**base, "estimate": None, "refusal": est.refusal, "warnings": warnings})
+    warnings = [*warnings, *est.warnings]
     result = {
         "estimate_amd": est.estimate_amd, "low_amd": est.low_amd, "high_amd": est.high_amd,
         "interval_level": est.interval_level,
@@ -213,13 +239,7 @@ def estimate(body: EstimateIn):
     }
 
     comparison = None
-    if body.advertised_price:
-        if body.currency == "USD":
-            if not snap.usd_rate:
-                raise HTTPException(422, "No USD exchange rate is available in the data; enter the price in AMD.")
-            advertised_amd = body.advertised_price * snap.usd_rate
-        else:
-            advertised_amd = body.advertised_price
+    if advertised_amd is not None:
         diff = advertised_amd - est.estimate_amd
         if advertised_amd < est.low_amd:
             verdict = "below"
@@ -283,17 +303,19 @@ class AnalyzeIn(BaseModel):
 def listings_analyze(body: AnalyzeIn):
     snap = market.snapshot()
     df = snap.frame
-    price = body.asking_price
-    if body.currency == "USD":
-        if not snap.usd_rate:
-            raise HTTPException(422, "No USD exchange rate is available in the data; enter the price in AMD.")
-        price *= snap.usd_rate
+    price = snap.rate.to_amd(body.asking_price, body.currency)
+    bad_price = limits.rejection(price, "The asking rent")
+    if bad_price:
+        raise HTTPException(422, bad_price)
     bucket = "4+" if body.rooms >= 4 else str(int(body.rooms))
     group = df[(df["district"] == body.district)]
     group = group[group["rooms"] >= 4] if bucket == "4+" else group[group["rooms"] == float(bucket)]
     if len(group) < 10:
-        return {"assessment": "insufficient_data", "group_size": int(len(group)),
-                "message": "Not enough comparable listings in this district and room count to judge the price."}
+        return clean({"assessment": "insufficient_data", "group_size": int(len(group)),
+                      "asking_rent_amd": price, "usd_rate_amd": snap.usd_rate,
+                      "exchange_rate": snap.rate.payload(),
+                      "message": "Not enough comparable listings in this district and room count "
+                                 "to judge the price."})
     lp = np.log(group["price_per_sqm"])
     q1, q3 = lp.quantile([0.25, 0.75])
     iqr = q3 - q1
@@ -307,6 +329,8 @@ def listings_analyze(body: AnalyzeIn):
     else:
         assessment = "typical"
     return clean({"assessment": assessment, "group_size": int(len(group)), "asking_rent_amd": price,
+                  "usd_rate_amd": snap.usd_rate, "exchange_rate": snap.rate.payload(),
+                  "warnings": [w for w in (limits.warning(price, "The asking rent"),) if w],
                   "market_rent_amd": market_rent, "median_rent_per_sqm_amd": median_ppsqm,
                   "deviation_pct": (price - market_rent) / market_rent * 100,
                   "typical_low_per_sqm_amd": float(np.exp(q1 - 1.5 * iqr)),

@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
+from .currency import Rate, resolve as resolve_rate
 from rentscope_ml.data import load_from_database, prepare_market_frame
 
 log = logging.getLogger("rentscope.market")
@@ -24,8 +25,15 @@ class DataUnavailable(RuntimeError):
 class Snapshot:
     frame: pd.DataFrame
     loaded_at: float
-    usd_rate: float | None
+    rate: Rate
     raw_rows: int
+
+    @property
+    def usd_rate(self) -> float:
+        """AMD per USD for this snapshot. Every price in the data is AMD, so
+        one rate converts all of them and the figures stay consistent across
+        endpoints."""
+        return self.rate.amd_per_usd
 
 
 class MarketData:
@@ -42,10 +50,11 @@ class MarketData:
             try:
                 raw = load_from_database()
                 frame = prepare_market_frame(raw)
-                usd = frame.loc[frame["currency_original"].eq("USD"), "exchange_rate"].dropna()
-                self._snap = Snapshot(frame, time.time(), float(usd.median()) if len(usd) else None, len(raw))
+                rate = resolve_rate(frame)
+                self._snap = Snapshot(frame, time.time(), rate, len(raw))
                 self.last_error = None
-                log.info("Loaded %s market rows (%s raw)", len(frame), len(raw))
+                log.info("Loaded %s market rows (%s raw); %s AMD per USD (%s)",
+                         len(frame), len(raw), rate.amd_per_usd, rate.source)
             except Exception as exc:  # keep serving the last good copy if there is one
                 self.last_error = str(exc).splitlines()[0]
                 log.error("Market data load failed: %s", self.last_error)

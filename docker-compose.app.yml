@@ -17,7 +17,7 @@ services:
     environment:
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
-      DB_NAME: ${DB_NAME:-rental_estimator}
+      DB_NAME: ${DB_NAME:-${POSTGRES_DB}}
       DB_USER: ${DB_USER:-rental_user}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_SSLMODE: ${DB_SSLMODE:-prefer}

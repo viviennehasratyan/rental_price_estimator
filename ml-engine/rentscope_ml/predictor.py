@@ -10,6 +10,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from . import limits
 from .features import make_features
 
 
@@ -20,6 +21,7 @@ class Estimate:
     high_amd: float
     interval_level: float
     warnings: list[str]
+    refusal: str | None = None
 
 
 class Predictor:
@@ -59,10 +61,25 @@ class Predictor:
                              "floor": floor, "total_floors": total_floors}])
         log_pred = float(self.pipeline.predict(make_features(row))[0])
         iv = self.card["interval"]
-        return Estimate(
-            estimate_amd=float(np.exp(log_pred)),
-            low_amd=float(np.exp(log_pred + iv["log_residual_low"])),
-            high_amd=float(np.exp(log_pred + iv["log_residual_high"])),
-            interval_level=float(iv["level"]),
-            warnings=[],
-        )
+        estimate = float(np.exp(log_pred))
+        low = float(np.exp(log_pred + iv["log_residual_low"]))
+        high = float(np.exp(log_pred + iv["log_residual_high"]))
+
+        # A prediction outside the plausible rent band means the model ran past
+        # what its data supports, so no figure is shown rather than a wrong one.
+        refusal = limits.rejection(estimate, "The estimated rent")
+        if refusal:
+            refusal += " No estimate is shown for this apartment."
+            return Estimate(estimate, low, high, float(iv["level"]), [], refusal)
+
+        warnings: list[str] = []
+        clamped_low, clamped_high = limits.clamp(low), limits.clamp(high)
+        if (clamped_low, clamped_high) != (low, high):
+            warnings.append(
+                f"The range was cut at the plausible rent limits "
+                f"({limits.format_amd(limits.RENT_MIN_AMD)} to {limits.format_amd(limits.RENT_MAX_AMD)})."
+            )
+        note = limits.warning(estimate, "The estimated rent")
+        if note:
+            warnings.append(note)
+        return Estimate(estimate, clamped_low, clamped_high, float(iv["level"]), warnings)
