@@ -1,0 +1,27 @@
+﻿source,external_id,listing_url,scraped_at,retrieval_status,final_url,published_at,status,title,description,transaction_type,rental_period,property_type,district,address,rooms,bedrooms,bathrooms,area_value,area_unit,floor,total_floors,construction_type,year_built,is_new_build,latitude,longitude,price_status,price_amount,currency,price_original_text,amenities,image_urls,image_positions,primary_image_url,parse_warnings,source_file,listing_url_raw,published_at_raw,district_raw,property_type_raw,transaction_type_raw,rental_period_raw,area_unit_raw,price_status_raw,construction_type_raw,renovation_condition,building_type,price,area_sqm,location_text,raw_text,original_price,price_period,price_amount_original,currency_original,exchange_rate_to_amd,exchange_rate_date,exclusion_reason
+list.am,995428528,https://www.list.am/item/995428528,,,,,unknown,"3 սենյականոց բնակարան նորակառույց շենքում Գյուրջյան փողոցում Նոր Նորքում, 8 քմ, բարձր առաստաղներ","400,000֏
+ամսական
+3 սենյականոց բնակարան նորակառույց շենքում Գյուրջյան փողոցում Նոր Նորքում, 8 քմ, բարձր առաստաղներ
+Գույքը ստուգված չէ
+3 սեն., 8 քմ, 8/8 հարկ
+Գործակալություն
+Նոր Նորք",rent,monthly,APARTMENT,Nor Nork,,3,,,8.0,,8.0,8.0,,,True,,,,400000.0,AMD,,,,,,,list,https://www.list.am/item/995428528,,Nor Nork,APARTMENT,rent,monthly,,,,,New Build,400000,8.0,Նոր Նորք,"400,000֏
+ամսական
+3 սենյականոց բնակարան նորակառույց շենքում Գյուրջյան փողոցում Նոր Նորքում, 8 քմ, բարձր առաստաղներ
+Գույքը ստուգված չէ
+3 սեն., 8 քմ, 8/8 հարկ
+Գործակալություն
+Նոր Նորք",,,400000.0,AMD,1.0,2026-12-04,Inconsistent apartment area and room count
+list.am,21488429,https://www.list.am/item/21488429,,,,,unknown,"3 սենյականոց բնակարան նորակառույց շենքում Անաստաս Միկոյանի փողոցում Դավթաշենում, 74 քմ, 6/18 հարկ","$450,000
+ամսական
+3 սենյականոց բնակարան նորակառույց շենքում Անաստաս Միկոյանի փողոցում Դավթաշենում, 74 քմ, 6/18 հարկ
+Գույքը ստուգված չէ
+3 սեն., 74 քմ, 6/18 հարկ
+Գործակալություն
+Դավթաշեն",rent,monthly,APARTMENT,Davtashen,,3,,,74.0,,6.0,18.0,,,True,,,,161928000.0,AMD,,,,,,,list,https://www.list.am/item/21488429,,Davtashen,APARTMENT,rent,monthly,,,,,New Build,450000,74.0,Դավթաշեն,"$450,000
+ամսական
+3 սենյականոց բնակարան նորակառույց շենքում Անաստաս Միկոյանի փողոցում Դավթաշենում, 74 քմ, 6/18 հարկ
+Գույքը ստուգված չէ
+3 սեն., 74 քմ, 6/18 հարկ
+Գործակալություն
+Դավթաշեն",,,450000.0,USD,359.84,2026-12-04,Implausible monthly rental price

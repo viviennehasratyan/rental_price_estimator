@@ -79,3 +79,6 @@ backups/
 
 # Trained model artifacts (kept locally for now)
 models/
+
+# macOS metadata
+.DS_Store
