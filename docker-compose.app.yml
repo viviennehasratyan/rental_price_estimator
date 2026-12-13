@@ -1,0 +1,39 @@
+# RentScope application containers (frontend + backend).
+#
+# Local, with the team's PostgreSQL container from docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.app.yml up --build
+#
+# On each EC2 instance, against AWS RDS (DB_HOST etc. set in .env):
+#   docker compose -f docker-compose.app.yml up -d --build
+#
+# The web container listens on 8080, the port the ALB target group uses.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: rentscope-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-rental_estimator}
+      DB_USER: ${DB_USER:-rental_user}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_SSLMODE: ${DB_SSLMODE:-prefer}
+      SHOW_LISTING_LINKS: ${SHOW_LISTING_LINKS:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: frontend
+    image: rentscope-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_UPSTREAM: http://backend:8000
+    ports:
+      - "8080:8080"

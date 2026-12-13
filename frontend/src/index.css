@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource/fraunces/400.css";
+@import "@fontsource/fraunces/600.css";
+@import "@fontsource/fraunces/400-italic.css";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-navy: #181a2f;
+  --color-deep: #242e49;
+  --color-slate: #37415c;
+  --color-coral: #fda481;
+  --color-crimson: #b4182d;
+  --color-burgundy: #54162b;
+  --color-paper: #f7f4f1;
+  --color-line: #e3ddd7;
+  --color-muted: #6b7088;
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-navy);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.eyebrow-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-coral);
+  outline-offset: 2px;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  background: white;
+  border-radius: 4px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--color-slate);
+  box-shadow: 0 0 0 3px rgb(253 164 129 / 0.35);
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--color-crimson);
+}
+
+.btn-primary {
+  background: var(--color-coral);
+  color: var(--color-navy);
+  font-weight: 700;
+  padding: 0.75rem 1.25rem;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: #fc9068;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  border: 1px solid currentColor;
+  padding: 0.7rem 1.2rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.leaflet-container {
+  background: #ece6e0;
+  font-family: var(--font-sans);
+}
+
+.leaflet-tooltip.district-tip {
+  background: var(--color-navy);
+  color: var(--color-paper);
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.leaflet-tooltip.district-tip::before {
+  display: none;
+}
+
+.district-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--color-navy);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+  text-align: center;
+  line-height: 1.1;
+  pointer-events: none;
+}
+
+.district-label::before {
+  display: none;
+}
