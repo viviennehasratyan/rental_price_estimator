@@ -160,3 +160,20 @@ def test_model_card_reports_the_baseline_comparison(api_client, base_url):
 def test_predictions_stay_in_amd(api_client, base_url):
     card = api_client.get(f"{base_url}/api/model", timeout=60).json()
     assert "AMD" in card["target"]
+
+
+def test_converted_rent_boundaries(api_client, base_url, meta):
+    import math
+
+    rate = meta["exchange_rate"]["amd_per_usd"]
+    for unit, factor in [("USD", rate), ("AMD", 1)]:
+        lower = math.ceil(30_000 * 100 / factor) / 100
+        upper = math.floor(5_000_000 * 100 / factor) / 100
+        for price, expected in [(lower, 200), (upper, 200), (lower - 0.01, 422), (upper + 0.01, 422)]:
+            response = api_client.post(
+                f"{base_url}/api/estimate",
+                json={"district": "Arabkir", "rooms": 2, "area_sqm": 65,
+                      "currency": unit, "advertised_price": price},
+                timeout=10,
+            )
+            assert response.status_code == expected, response.text
