@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Link, RouterProvider } from "react-router-dom";
 import "./index.css";
+import { CurrencyProvider } from "./lib/currency";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import Estimator from "./pages/Estimator";
@@ -34,6 +35,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <CurrencyProvider>
+      <RouterProvider router={router} />
+    </CurrencyProvider>
   </StrictMode>,
 );

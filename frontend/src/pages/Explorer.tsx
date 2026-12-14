@@ -3,15 +3,17 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import { Histogram } from "../components/Charts";
 import { Empty, ErrorState, Loading, SectionLabel } from "../components/States";
 import YerevanMap from "../components/YerevanMap";
+import { useMoney } from "../lib/currency";
 import { api, type DistrictRow } from "../lib/api";
 import { SERIES } from "../lib/colors";
-import { amd, n, perSqm } from "../lib/format";
+import { n } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 type Sort = "median_rent_amd" | "median_rent_per_sqm_amd" | "listings";
 const ROOM_OPTS = ["", "1", "2", "3", "4+"];
 
 export default function Explorer() {
+  const { money, perSqm, currency } = useMoney();
   const [rooms, setRooms] = useState("");
   const [minArea, setMinArea] = useState("");
   const [maxArea, setMaxArea] = useState("");
@@ -74,7 +76,7 @@ export default function Explorer() {
           </label>
           <button onClick={reset} className="pb-2.5 text-sm font-semibold underline underline-offset-4">Reset</button>
           <p className="ml-auto pb-2.5 text-sm text-muted num">
-            {districts.data ? `${n(districts.data.total_listings)} listings in selection · currency: AMD` : ""}
+            {districts.data ? `${n(districts.data.total_listings)} listings in selection · currency: ${currency}` : ""}
           </p>
         </div>
       </section>
@@ -115,10 +117,10 @@ export default function Explorer() {
                 <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
                   <PanelStat k="Listings" v={n(detail.data.listings)} />
                   <PanelStat k="Median area" v={`${n(detail.data.median_area_sqm)} m²`} />
-                  <PanelStat k="Median rent" v={amd(detail.data.median_rent_amd)} />
-                  <PanelStat k="Average rent" v={amd(detail.data.mean_rent_amd)} />
+                  <PanelStat k="Median rent" v={money(detail.data.median_rent_amd)} />
+                  <PanelStat k="Average rent" v={money(detail.data.mean_rent_amd)} />
                   <PanelStat k="Median rent per m²" v={perSqm(detail.data.median_rent_per_sqm_amd)} />
-                  <PanelStat k="Middle 50% of rents" v={`${amd(detail.data.p25_rent_amd)} – ${amd(detail.data.p75_rent_amd)}`} />
+                  <PanelStat k="Middle 50% of rents" v={`${money(detail.data.p25_rent_amd)} – ${money(detail.data.p75_rent_amd)}`} />
                 </dl>
               ) : (
                 <p className="mt-4 text-sm text-paper/70">No listings match these filters.</p>
@@ -153,8 +155,8 @@ export default function Explorer() {
                 </thead>
                 <tbody className="num">
                   {([
-                    ["Median rent", (r: DistrictRow) => amd(r.median_rent_amd)],
-                    ["Average rent", (r: DistrictRow) => amd(r.mean_rent_amd)],
+                    ["Median rent", (r: DistrictRow) => money(r.median_rent_amd)],
+                    ["Average rent", (r: DistrictRow) => money(r.mean_rent_amd)],
                     ["Median rent per m²", (r: DistrictRow) => perSqm(r.median_rent_per_sqm_amd)],
                     ["Listings", (r: DistrictRow) => n(r.listings)],
                     ["Median area", (r: DistrictRow) => `${n(r.median_area_sqm)} m²`],
@@ -225,7 +227,7 @@ export default function Explorer() {
                     {r.district}
                     {!r.sufficient && <span className="ml-2 text-xs font-normal text-muted">insufficient data</span>}
                   </td>
-                  <td className="py-2.5 text-right">{amd(r.median_rent_amd)}</td>
+                  <td className="py-2.5 text-right">{money(r.median_rent_amd)}</td>
                   <td className="py-2.5 text-right">{perSqm(r.median_rent_per_sqm_amd)}</td>
                   <td className="py-2.5 text-right">{n(r.listings)}</td>
                   <td className="py-2.5 text-right">{r.median_area_sqm ? `${n(r.median_area_sqm)} m²` : "—"}</td>
@@ -261,7 +263,7 @@ export default function Explorer() {
                     <CartesianGrid vertical={false} stroke="#E3DDD7" />
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} width={52} tickFormatter={(v) => `${Math.round(v / 1000)}K`} />
-                    <Tooltip formatter={(v, name) => (name === "Median rent" ? amd(Number(v)) : v)} />
+                    <Tooltip formatter={(v, name) => (name === "Median rent" ? money(Number(v)) : v)} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="rent" name="Median rent" fill="#181A2F" />
                   </BarChart>

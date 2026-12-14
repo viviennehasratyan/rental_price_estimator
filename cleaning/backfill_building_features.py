@@ -17,6 +17,8 @@ import psycopg
 
 def main() -> None:
     settings = get_database_settings()
+    if settings["dbname"] == "rental_estimator":
+        raise ValueError("Use the integrated schema database")
     updated_properties = 0
 
     with psycopg.connect(**settings) as connection:
@@ -65,21 +67,25 @@ def main() -> None:
                     raw_type, inferred_new_build, text
                 )
 
+                if (construction_type or inferred_type, is_new_build if is_new_build is not None else inferred_new_build,
+                    renovation_condition or inferred_renovation, building_type or inferred_building_type) == (
+                    construction_type, is_new_build, renovation_condition, building_type):
+                    continue
                 cursor.execute(
                     """
                     UPDATE properties
                     SET
-                        construction_type = COALESCE(%s, construction_type),
+                        construction_type = COALESCE(construction_type, %s),
                         construction_type_raw = COALESCE(construction_type_raw, %s),
                         is_new_build = COALESCE(is_new_build, %s),
                         renovation_condition = COALESCE(renovation_condition, %s),
-                        building_type = COALESCE(%s, building_type),
+                        building_type = COALESCE(building_type, %s),
                         updated_at = CURRENT_TIMESTAMP
                     WHERE property_id = %s
                     """,
                     (
                         inferred_type,
-                        raw_type,
+                        construction_type_raw,
                         inferred_new_build,
                         inferred_renovation,
                         inferred_building_type,

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { ErrorState, Loading, SectionLabel } from "../components/States";
-import { api, type AnalyzeResult } from "../lib/api";
-import { amd, categoryLabel, n, pct, perSqm } from "../lib/format";
+import { useCurrency, useMoney } from "../lib/currency";
+import { api, type AnalyzeResult, type RentLimits } from "../lib/api";
+import { categoryLabel, n, pct, convertPriceInput } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 const CATS = ["", "unusually_high_price", "unusually_low_price", "inconsistent_information", "potential_duplicate"];
 
 export default function Risk() {
+  const { money } = useMoney();
   const [category, setCategory] = useState("unusually_high_price");
   const [district, setDistrict] = useState("");
   const meta = useApi(() => api.meta(), []);
@@ -37,7 +39,7 @@ export default function Risk() {
         )}
       </div>
 
-      <CheckListing districts={meta.data?.districts.map((d) => d.name) ?? []} usd={!!meta.data?.usd_rate_amd} />
+      <CheckListing types={meta.data?.building_types.map(o => o.value) ?? []} districts={meta.data?.districts.map((d) => d.name) ?? []} limits={meta.data?.limits} />
 
       <section className="mt-16">
         <div className="flex flex-wrap items-end gap-4 border-y border-line py-4">
@@ -89,8 +91,8 @@ export default function Risk() {
                     </td>
                     <td className="py-3 pr-3">{r.district}</td>
                     <td className="py-3 pr-3">{r.area_sqm} m² · {r.rooms ?? "?"} rm</td>
-                    <td className="py-3 pr-3 text-right font-semibold">{amd(r.asking_rent_amd)}</td>
-                    <td className="py-3 pr-3 text-right">{amd(r.market_rent_amd)}</td>
+                    <td className="py-3 pr-3 text-right font-semibold">{money(r.asking_rent_amd)}</td>
+                    <td className="py-3 pr-3 text-right">{money(r.market_rent_amd)}</td>
                     <td className={`py-3 pr-3 text-right font-semibold ${r.deviation_pct != null && r.deviation_pct > 0 ? "text-crimson" : "text-slate"}`}>{pct(r.deviation_pct)}</td>
                     <td className="max-w-xs py-3 pr-3 font-sans">
                       <span className="font-semibold">{categoryLabel[r.category]}</span>: {r.reason}
@@ -112,8 +114,18 @@ export default function Risk() {
   );
 }
 
-function CheckListing({ districts, usd }: { districts: string[]; usd: boolean }) {
-  const [f, setF] = useState({ district: "", area: "", rooms: "", price: "", currency: "AMD" as "AMD" | "USD" });
+function CheckListing({ types, districts, limits }: { types: string[]; districts: string[]; limits?: RentLimits }) {
+  const { money, perSqm } = useMoney();
+  const { currency, setCurrency, rate } = useCurrency();
+  const [f, setF] = useState({ building: "", district: "", area: "", rooms: "", price: "" });
+
+  const [priceCurrency, setPriceCurrency] =
+    useState<"AMD" | "USD">("AMD");
+
+  const displayPrice = convertPriceInput(
+    f.price, priceCurrency, currency,
+    rate?.amd_per_usd ?? null
+  );
   const [res, setRes] = useState<AnalyzeResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -126,10 +138,17 @@ function CheckListing({ districts, usd }: { districts: string[]; usd: boolean })
       setErr("Fill in district, a positive area, a whole number of rooms and a positive price.");
       return;
     }
+    // The same rent band the API enforces, in the currency being typed in.
+    const perUsd = priceCurrency === "USD" && rate ? rate.amd_per_usd : 1;
+    const priceAmd = price * perUsd;
+    if (limits && (priceAmd < limits.rent_min_amd || priceAmd > limits.rent_max_amd)) {
+      setErr(`A monthly rent of ${money(priceAmd)} is not plausible; check the amount and the currency.`);
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
-      setRes(await api.analyze({ district: f.district, area_sqm: area, rooms, asking_price: price, currency: f.currency }));
+      setRes(await api.analyze({ building_type: f.building || null, district: f.district, area_sqm: area, rooms, asking_price: price, currency: priceCurrency }));
     } catch (e2) {
       setErr((e2 as Error).message);
     } finally {
@@ -155,12 +174,19 @@ function CheckListing({ districts, usd }: { districts: string[]; usd: boolean })
             <option value="">District</option>
             {districts.map((d) => <option key={d}>{d}</option>)}
           </select>
+          <select aria-label="Building type" className="field col-span-2" value={f.building} onChange={e => setF({...f, building: e.target.value})}>
+            <option value="">Building type · Not specified</option>
+            {types.map(t => <option key={t}>{t}</option>)}
+          </select>
           <input aria-label="Area in square metres" className="field num" placeholder="Area, m²" inputMode="decimal" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} />
           <input aria-label="Rooms" className="field num" placeholder="Rooms" inputMode="numeric" value={f.rooms} onChange={(e) => setF({ ...f, rooms: e.target.value })} />
-          <input aria-label="Monthly asking rent" className="field num" placeholder="Monthly rent" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
-          <select aria-label="Currency" className="field" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value as "AMD" | "USD" })}>
-            <option>AMD</option>
-            <option disabled={!usd}>USD</option>
+          <input aria-label="Monthly asking rent" className="field num" placeholder={`Monthly rent, ${currency}`} inputMode="decimal" value={displayPrice} onChange={(e) => {
+      setPriceCurrency(currency);
+      setF({ ...f, price: e.target.value });
+    }} />
+          <select aria-label="Currency for prices" className="field" value={currency} onChange={(e) => setCurrency(e.target.value as "AMD" | "USD")}>
+            <option value="AMD">AMD</option>
+            <option value="USD" disabled={!rate}>USD</option>
           </select>
         </div>
         {err && <p className="mt-3 text-sm text-coral">{err}</p>}
@@ -175,11 +201,14 @@ function CheckListing({ districts, usd }: { districts: string[]; usd: boolean })
               <p className="mt-3 text-sm text-slate">{res.message} ({res.group_size} found)</p>
             ) : (
               <dl className="mt-5 grid grid-cols-2 gap-4 text-sm num">
-                <div><dt className="text-muted">Asking rent</dt><dd className="font-bold">{amd(res.asking_rent_amd)}</dd></div>
-                <div><dt className="text-muted">Comparable market rent</dt><dd className="font-bold">{amd(res.market_rent_amd)}</dd></div>
+                <div><dt className="text-muted">Asking rent</dt><dd className="font-bold">{money(res.asking_rent_amd)}</dd></div>
+                <div><dt className="text-muted">Comparable market rent</dt><dd className="font-bold">{money(res.market_rent_amd)}</dd></div>
                 <div><dt className="text-muted">Deviation</dt><dd className="font-bold">{pct(res.deviation_pct)}</dd></div>
                 <div><dt className="text-muted">Usual range per m²</dt><dd className="font-bold">{perSqm(res.typical_low_per_sqm_amd)} – {perSqm(res.typical_high_per_sqm_amd)}</dd></div>
-                <p className="col-span-2 text-xs text-muted">{res.method}; {n(res.group_size)} listings in the group.</p>
+                <p className="col-span-2 text-xs text-muted">{res.method}{res.building_type_used && " · " + res.building_type_used} · {n(res.group_size)} listings in the group.</p>
+                {res.warnings?.map((w) => (
+                  <p key={w} className="col-span-2 border-l-2 border-coral pl-3 text-xs text-slate">{w}</p>
+                ))}
               </dl>
             )}
           </div>

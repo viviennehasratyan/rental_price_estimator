@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
+import { useMoney } from "../lib/currency";
 import type { DistrictRow } from "../lib/api";
 import { breaks, colorFor, INSUFFICIENT, SCALE } from "../lib/colors";
-import { perSqm } from "../lib/format";
 
 type Props = {
   rows: DistrictRow[];
@@ -45,6 +45,7 @@ function labelPoint(g: Geometry): L.LatLng | null {
 }
 
 export default function YerevanMap({ rows, selected, onSelect, height = "560px" }: Props) {
+  const { perSqm } = useMoney();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.GeoJSON | null>(null);

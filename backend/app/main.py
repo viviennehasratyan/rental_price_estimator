@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from datetime import datetime, timezone
 from typing import Literal
@@ -14,14 +16,43 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
 from . import config
+from .currency import RateUnavailable, currency
 from .market import (DataUnavailable, apply_filters, comparables, detect_anomalies, district_table,
                      histogram, market, rooms_breakdown, summary)
+from rentscope_ml import limits
+from rentscope_ml.features import RENOVATION_LABELS
 
 logging.basicConfig(level=config.LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("rentscope.api")
 
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Keep the published exchange rate current for as long as the API runs.
+
+    The bank publishes once per business day; the loop is here to notice a new
+    publication quickly and to recover from a failed call, not to track ticks.
+    """
+    async def refresher():
+        while True:
+            try:
+                await asyncio.to_thread(currency.refresh, True)
+            except Exception as exc:  # a rate failure must never stop the API
+                log.warning("Scheduled exchange-rate refresh failed: %s", exc)
+            await asyncio.sleep(currency.refresh_seconds)
+
+    currency.scheduled = True
+    task = asyncio.create_task(refresher())
+    try:
+        yield
+    finally:
+        task.cancel()
+        currency.scheduled = False
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
 app = FastAPI(title="RentScope Armenia API", version="1.0.0", docs_url="/api/docs",
-              openapi_url="/api/openapi.json")
+              openapi_url="/api/openapi.json", lifespan=lifespan)
 if config.CORS_ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"],
                        allow_headers=["*"])
@@ -42,6 +73,31 @@ except Exception as exc:  # the API still serves market data without a model
 @app.exception_handler(DataUnavailable)
 async def data_unavailable(_, exc: DataUnavailable):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(RateUnavailable)
+async def rate_unavailable(_, exc: RateUnavailable):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+def rate_payload() -> dict | None:
+    """The one exchange-rate snapshot every money-bearing response carries, so
+    the frontend and the backend can never be converting with different rates."""
+    snap = currency.snapshot()
+    return {**snap.to_dict(), "as_of": snap.effective_date} if snap else None
+
+
+def money_fields():
+    rate = rate_payload()
+    return {"exchange_rate": rate, "usd_rate_amd": rate["amd_per_usd"] if rate else None}
+
+
+def convert(amount, unit, rate):
+    if unit == "AMD" or amount is None:
+        return amount
+    if not rate:
+        raise RateUnavailable("No USD exchange rate available")
+    return round(amount * rate["amd_per_usd"], 8)
 
 
 def frame() -> pd.DataFrame:
@@ -73,23 +129,43 @@ def health():
         rows = len(frame())
     except DataUnavailable:
         db_ok = False
+    rate = currency.snapshot()
     status = "ok" if db_ok and predictor else "degraded"
     return {"status": status, "database": db_ok, "market_rows": rows,
-            "model_loaded": predictor is not None, "model_version": predictor.version if predictor else None}
+            "model_loaded": predictor is not None,
+            "model_version": predictor.version if predictor else None,
+            "model_uses_building_features": bool(predictor and predictor.uses_building),
+            "exchange_rate_status": rate.status if rate else "unavailable"}
 
 
 @app.get("/api/meta")
 def meta():
     snap = market.snapshot()
     df = snap.frame
+    rate = rate_payload()
     return clean({
         "districts": [{"name": d, "listings": int((df["district"] == d).sum())} for d in all_districts(df)],
         "min_district_records": config.MIN_DISTRICT_RECORDS,
-        "usd_rate_amd": snap.usd_rate,
+        "exchange_rate": rate,
+        # Kept for older clients; the authoritative figure is exchange_rate.
+        "usd_rate_amd": rate["amd_per_usd"] if rate else None,
+        "building_types": predictor.building_type_options() if predictor else [],
+        "renovation_conditions": RENOVATION_LABELS,
+        "model_uses_building_features": bool(predictor and predictor.uses_building),
+        "limits": limits.payload(),
         "model": predictor.card if predictor else None,
         "model_error": model_error,
         "loaded_at": datetime.fromtimestamp(snap.loaded_at, timezone.utc).isoformat(),
     })
+
+
+@app.get("/api/exchange-rate")
+def exchange_rate():
+    """The rate in force, with its source, effective date and freshness."""
+    rate = rate_payload()
+    if rate is None:
+        raise HTTPException(503, "No AMD/USD exchange rate is available right now.")
+    return rate
 
 
 @app.get("/api/model")
@@ -105,11 +181,13 @@ def market_overview():
     snap = market.snapshot()
     df = snap.frame
     s = summary(df)
+    rate = rate_payload()
     s.update({
         "raw_rent_records": snap.raw_rows,
         "districts_covered": int(df["district"].nunique()),
         "sources": df["source"].value_counts().to_dict(),
-        "usd_rate_amd": snap.usd_rate,
+        "exchange_rate": rate,
+        "usd_rate_amd": rate["amd_per_usd"] if rate else None,
     })
     return clean(s)
 
@@ -119,7 +197,7 @@ def market_districts(rooms: Literal["1", "2", "3", "4+"] | None = None,
                      min_area: float | None = Query(None, ge=0), max_area: float | None = Query(None, ge=0)):
     df = frame()
     sub = apply_filters(df, rooms, min_area, max_area)
-    return clean({"filters": {"rooms": rooms, "min_area": min_area, "max_area": max_area},
+    return clean({**money_fields(), "filters": {"rooms": rooms, "min_area": min_area, "max_area": max_area},
                   "total_listings": int(len(sub)),
                   "city_median_rent_per_sqm_amd": float(sub["price_per_sqm"].median()) if len(sub) else None,
                   "min_district_records": config.MIN_DISTRICT_RECORDS,
@@ -134,7 +212,7 @@ def market_district(district: str, rooms: Literal["1", "2", "3", "4+"] | None = 
         raise HTTPException(404, f"No listings for district '{district}'")
     sub = apply_filters(df[df["district"] == district], rooms, min_area, max_area)
     s = summary(sub)
-    return clean({"district": district, **s, "sufficient": s["listings"] >= config.MIN_DISTRICT_RECORDS,
+    return clean({**money_fields(), "district": district, **s, "sufficient": s["listings"] >= config.MIN_DISTRICT_RECORDS,
                   "rent_histogram": histogram(sub["price_amd"]),
                   "rent_per_sqm_histogram": histogram(sub["price_per_sqm"]),
                   "rooms": rooms_breakdown(sub)})
@@ -144,7 +222,7 @@ def market_district(district: str, rooms: Literal["1", "2", "3", "4+"] | None = 
 def market_distribution(district: str | None = None):
     df = frame()
     sub = df[df["district"] == district] if district else df
-    return clean({"district": district, "listings": int(len(sub)),
+    return clean({**money_fields(), "district": district, "listings": int(len(sub)),
                   "rent_histogram": histogram(sub["price_amd"]),
                   "rent_per_sqm_histogram": histogram(sub["price_per_sqm"]),
                   "rooms": rooms_breakdown(sub)})
@@ -176,6 +254,11 @@ class EstimateIn(BaseModel):
     rooms: float | None = Field(None, ge=1, le=20)
     floor: int | None = Field(None, ge=1, le=60)
     total_floors: int | None = Field(None, ge=1, le=60)
+    # Optional throughout: a listing with no stated building type stays usable.
+    building_type: str | None = None
+    renovation_condition: str | None = None
+    construction_type: str | None = None
+    is_new_build: bool | None = None
     advertised_price: float | None = Field(None, gt=0)
     currency: Literal["AMD", "USD"] = "AMD"
 
@@ -196,30 +279,37 @@ def estimate(body: EstimateIn):
         raise HTTPException(422, f"District '{body.district}' is not in the dataset.")
 
     warnings, refusal = predictor.check_inputs(body.district, body.area_sqm, body.rooms, body.floor,
-                                               body.total_floors)
+                                               body.total_floors, body.building_type)
     comps, considered = comparables(df, body.district, body.area_sqm, body.rooms, body.floor, body.total_floors)
     district_stats = summary(df[df["district"] == body.district])
-    base = {"model_version": predictor.version, "predicted_at": datetime.now(timezone.utc).isoformat(),
+    rate = rate_payload()
+    advertised_amd = convert(body.advertised_price, body.currency, rate)
+    if bad := limits.rejection(advertised_amd, "The advertised rent"):
+        raise HTTPException(422, bad)
+    if note := limits.warning(advertised_amd, "The advertised rent"):
+        warnings.append(note)
+    base = {"limits": limits.payload(), "model_version": predictor.version, "predicted_at": datetime.now(timezone.utc).isoformat(),
             "input": body.model_dump(), "comparables": comps, "comparables_considered": considered,
-            "district_stats": district_stats, "usd_rate_amd": snap.usd_rate}
+            "district_stats": district_stats, "exchange_rate": rate,
+            "usd_rate_amd": rate["amd_per_usd"] if rate else None,
+            "model_uses_building_features": predictor.uses_building}
     if refusal:
         return clean({**base, "estimate": None, "refusal": refusal, "warnings": warnings})
 
-    est = predictor.predict(body.district, body.area_sqm, body.rooms, body.floor, body.total_floors)
+    est = predictor.predict(body.district, body.area_sqm, body.rooms, body.floor, body.total_floors,
+                            body.building_type, body.renovation_condition, body.construction_type, body.is_new_build)
+    if est.refusal:
+        return clean({**base, "estimate": None, "refusal": est.refusal, "warnings": warnings})
+    warnings = warnings + est.warnings
     result = {
         "estimate_amd": est.estimate_amd, "low_amd": est.low_amd, "high_amd": est.high_amd,
         "interval_level": est.interval_level,
         "rent_per_sqm_amd": est.estimate_amd / body.area_sqm,
+        "building_type": body.building_type,
     }
 
     comparison = None
     if body.advertised_price:
-        if body.currency == "USD":
-            if not snap.usd_rate:
-                raise HTTPException(422, "No USD exchange rate is available in the data; enter the price in AMD.")
-            advertised_amd = body.advertised_price * snap.usd_rate
-        else:
-            advertised_amd = body.advertised_price
         diff = advertised_amd - est.estimate_amd
         if advertised_amd < est.low_amd:
             verdict = "below"
@@ -277,22 +367,29 @@ class AnalyzeIn(BaseModel):
     rooms: float = Field(ge=1, le=20)
     asking_price: float = Field(gt=0)
     currency: Literal["AMD", "USD"] = "AMD"
+    building_type: str | None = None
 
 
 @app.post("/api/listings/analyze")
 def listings_analyze(body: AnalyzeIn):
     snap = market.snapshot()
     df = snap.frame
-    price = body.asking_price
-    if body.currency == "USD":
-        if not snap.usd_rate:
-            raise HTTPException(422, "No USD exchange rate is available in the data; enter the price in AMD.")
-        price *= snap.usd_rate
+    fx = money_fields()
+    price = convert(body.asking_price, body.currency, fx["exchange_rate"])
+    bad = limits.rejection(price, "The asking rent")
+    if bad:
+        raise HTTPException(422, bad)
     bucket = "4+" if body.rooms >= 4 else str(int(body.rooms))
     group = df[(df["district"] == body.district)]
     group = group[group["rooms"] >= 4] if bucket == "4+" else group[group["rooms"] == float(bucket)]
+    if body.building_type:
+        matching = group[group["building_type"].eq(body.building_type)]
+        if len(matching) >= 10:
+            group = matching
+            fx["building_type_used"] = body.building_type
+    fx["warnings"] = [w for w in [limits.warning(price, "The asking rent")] if w]
     if len(group) < 10:
-        return {"assessment": "insufficient_data", "group_size": int(len(group)),
+        return {**fx, "asking_rent_amd": price, "assessment": "insufficient_data", "group_size": int(len(group)),
                 "message": "Not enough comparable listings in this district and room count to judge the price."}
     lp = np.log(group["price_per_sqm"])
     q1, q3 = lp.quantile([0.25, 0.75])
@@ -307,6 +404,7 @@ def listings_analyze(body: AnalyzeIn):
     else:
         assessment = "typical"
     return clean({"assessment": assessment, "group_size": int(len(group)), "asking_rent_amd": price,
+                  **fx,
                   "market_rent_amd": market_rent, "median_rent_per_sqm_amd": median_ppsqm,
                   "deviation_pct": (price - market_rent) / market_rent * 100,
                   "typical_low_per_sqm_amd": float(np.exp(q1 - 1.5 * iqr)),

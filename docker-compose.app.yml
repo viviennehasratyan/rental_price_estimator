@@ -17,12 +17,19 @@ services:
     environment:
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
-      DB_NAME: ${DB_NAME:-rental_estimator}
+      DB_NAME: ${DB_NAME:-${POSTGRES_DB}}
       DB_USER: ${DB_USER:-rental_user}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_SSLMODE: ${DB_SSLMODE:-prefer}
       SHOW_LISTING_LINKS: ${SHOW_LISTING_LINKS:-false}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      EXCHANGE_RATE_REFRESH_SECONDS: ${EXCHANGE_RATE_REFRESH_SECONDS:-900}
+      EXCHANGE_RATE_TIMEOUT_SECONDS: ${EXCHANGE_RATE_TIMEOUT_SECONDS:-6}
+      EXCHANGE_RATE_CACHE_FILE: /app/fx/cache.json
+      EXCHANGE_RATE_RETRIES: ${EXCHANGE_RATE_RETRIES:-2}
+      EXCHANGE_RATE_MAX_CACHE_AGE_SECONDS: ${EXCHANGE_RATE_MAX_CACHE_AGE_SECONDS:-2592000}
+    volumes:
+      - fx_cache:/app/fx
     expose:
       - "8000"
 
@@ -37,3 +44,6 @@ services:
       BACKEND_UPSTREAM: http://backend:8000
     ports:
       - "8080:8080"
+
+volumes:
+  fx_cache:

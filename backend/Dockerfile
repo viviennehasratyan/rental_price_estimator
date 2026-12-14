@@ -17,6 +17,7 @@ COPY ml-engine/models ml-engine/models
 COPY backend/app backend/app
 
 RUN useradd --system --uid 10001 app
+RUN mkdir /app/fx && chown app /app/fx
 USER app
 WORKDIR /app/backend
 EXPOSE 8000

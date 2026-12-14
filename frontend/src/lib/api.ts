@@ -31,6 +31,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+
+export interface RentLimits {
+  rent_min_amd: number;
+  rent_max_amd: number;
+  rent_typical_min_amd: number;
+  rent_typical_max_amd: number;
+}
+
 export interface Summary {
   listings: number;
   median_rent_amd?: number;
@@ -56,6 +64,31 @@ export interface RoomRow extends Summary {
   rooms: string;
 }
 
+/** The one rate snapshot the whole UI converts with. */
+export interface ExchangeRate {
+  amd_per_usd: number;
+  source: string;
+  status: "live" | "cached" | "dataset";
+  effective_date: string | null;
+  fetched_at: string | null;
+  age_seconds: number | null;
+  is_fresh: boolean;
+  detail: string | null;
+}
+
+export interface BuildingTypeOption {
+  value: string;
+  training_rows: number | null;
+  well_evidenced: boolean;
+}
+
+export interface Limits {
+  rent_min_amd: number;
+  rent_max_amd: number;
+  rent_typical_min_amd: number;
+  rent_typical_max_amd: number;
+}
+
 export interface ModelCard {
   model_version: string;
   trained_at: string;
@@ -73,12 +106,22 @@ export interface ModelCard {
   input_ranges: Record<string, { min: number; p01: number; p99: number; max: number }>;
   district_counts: Record<string, number>;
   min_district_records: number;
+  feature_set?: string;
+  uses_building_features?: boolean;
+  building_type_options?: BuildingTypeOption[];
+  building_feature_coverage?: Record<string, { rows_known: number; rows_total: number; coverage_pct: number; categories: Record<string, number> }>;
 }
 
 export interface Meta {
   districts: { name: string; listings: number }[];
   min_district_records: number;
+  exchange_rate: ExchangeRate | null;
+  /** Superseded by exchange_rate; kept so older callers keep working. */
   usd_rate_amd: number | null;
+  building_types: BuildingTypeOption[];
+  renovation_conditions: string[];
+  model_uses_building_features: boolean;
+  limits: Limits;
   model: ModelCard | null;
   model_error: string | null;
   loaded_at: string;
@@ -88,6 +131,7 @@ export interface Overview extends Summary {
   raw_rent_records: number;
   districts_covered: number;
   sources: Record<string, number>;
+  exchange_rate: ExchangeRate | null;
   usd_rate_amd: number | null;
 }
 
@@ -95,6 +139,8 @@ export interface DistrictsResponse {
   total_listings: number;
   city_median_rent_per_sqm_amd: number | null;
   min_district_records: number;
+  usd_rate_amd: number | null;
+  exchange_rate: ExchangeRate;
   districts: DistrictRow[];
 }
 
@@ -123,6 +169,10 @@ export interface Comparable {
   rent_original: number | null;
   currency_original: string | null;
   rent_per_sqm_amd: number;
+  building_type: string | null;
+  construction_type: string | null;
+  is_new_build: boolean | null;
+  renovation_condition: string | null;
   source: string;
   published_at: string | null;
   listing_url: string | null;
@@ -134,6 +184,8 @@ export interface EstimateInput {
   rooms: number | null;
   floor: number | null;
   total_floors: number | null;
+  building_type: string | null;
+  renovation_condition: string | null;
   advertised_price: number | null;
   currency: "AMD" | "USD";
 }
@@ -142,14 +194,17 @@ export interface EstimateResult {
   model_version: string;
   predicted_at: string;
   input: EstimateInput;
-  estimate: { estimate_amd: number; low_amd: number; high_amd: number; interval_level: number; rent_per_sqm_amd: number } | null;
+  estimate: { estimate_amd: number; low_amd: number; high_amd: number; interval_level: number; rent_per_sqm_amd: number; building_type: string | null } | null;
   comparison: { advertised_amd: number; difference_amd: number; difference_pct: number; assessment: "below" | "within" | "above"; advertised_per_sqm_amd: number } | null;
   refusal: string | null;
   warnings: string[];
   comparables: Comparable[];
   comparables_considered: number;
   district_stats: Summary;
+  exchange_rate: ExchangeRate | null;
   usd_rate_amd: number | null;
+  limits: RentLimits;
+  model_uses_building_features: boolean;
 }
 
 export interface AnomalyRow {
@@ -176,6 +231,7 @@ export interface AnomaliesResponse {
 }
 
 export interface AnalyzeResult {
+  building_type_used?: string;
   assessment: "unusually_high" | "unusually_low" | "typical" | "insufficient_data";
   group_size: number;
   message?: string;
@@ -186,6 +242,9 @@ export interface AnalyzeResult {
   typical_low_per_sqm_amd?: number;
   typical_high_per_sqm_amd?: number;
   method?: string;
+  warnings?: string[];
+  usd_rate_amd?: number | null;
+  exchange_rate?: ExchangeRate | null;
 }
 
 export interface Trends {
@@ -203,6 +262,7 @@ const qs = (params: Record<string, string | number | null | undefined>) => {
 
 export const api = {
   meta: () => request<Meta>("/meta"),
+  exchangeRate: () => request<ExchangeRate>("/exchange-rate"),
   overview: () => request<Overview>("/market/overview"),
   districts: (f: { rooms?: string; min_area?: number | null; max_area?: number | null } = {}) =>
     request<DistrictsResponse>(`/market/districts${qs(f)}`),
@@ -213,6 +273,6 @@ export const api = {
   estimate: (body: EstimateInput) => request<EstimateResult>("/estimate", { method: "POST", body: JSON.stringify(body) }),
   anomalies: (f: { category?: string; district?: string; limit?: number }) =>
     request<AnomaliesResponse>(`/listings/anomalies${qs(f)}`),
-  analyze: (body: { district: string; area_sqm: number; rooms: number; asking_price: number; currency: "AMD" | "USD" }) =>
+  analyze: (body: { district: string; area_sqm: number; rooms: number; asking_price: number; currency: "AMD" | "USD"; building_type?: string | null }) =>
     request<AnalyzeResult>("/listings/analyze", { method: "POST", body: JSON.stringify(body) }),
 };

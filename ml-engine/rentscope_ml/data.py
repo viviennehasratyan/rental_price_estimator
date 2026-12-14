@@ -2,8 +2,8 @@
 
 Two sources are supported, both holding the same cleaned records:
 
-* the PostgreSQL database built from ``database/schema.sql`` and filled by
-  ``cleaning/import_to_db.py`` (the production source), and
+* the PostgreSQL database built from ``database/schema_corrected.sql``
+  and filled by ``cleaning/import_to_db.py`` (the production source), and
 * the unified cleaned CSV ``data/processed/yerevan_rentals_modeling.csv``.
 
 Nothing here invents or alters records. Rows are only filtered out when they
@@ -39,12 +39,15 @@ SELECT
     p.total_floors::float AS total_floors,
     p.construction_type,
     p.is_new_build,
+    p.building_type,
+    p.renovation_condition,
     loc.latitude::float   AS latitude,
     loc.longitude::float  AS longitude,
     lp.amount::float      AS price_original,
     lp.currency_code      AS currency_original,
     lp.amount_amd::float  AS price_amd,
     lp.exchange_rate::float AS exchange_rate,
+    lp.exchange_rate_date,
     lp.observed_at
 FROM listings l
 JOIN sources s           ON s.source_id = l.source_id
@@ -53,12 +56,12 @@ JOIN property_types pt   ON pt.property_type_id = p.property_type_id
 LEFT JOIN locations loc  ON loc.location_id = p.location_id
 LEFT JOIN districts d    ON d.district_id = loc.district_id
 JOIN LATERAL (
-    SELECT amount, currency_code, amount_amd, exchange_rate, observed_at
+    SELECT amount, currency_code, amount_amd, exchange_rate, exchange_rate_date, observed_at
     FROM listing_prices
     WHERE listing_id = l.listing_id
       AND price_status = 'specified'
       AND amount_amd IS NOT NULL
-    ORDER BY observed_at DESC
+    ORDER BY observed_at DESC, price_id DESC
     LIMIT 1
 ) lp ON TRUE
 WHERE l.transaction_type = 'rent'
@@ -75,6 +78,10 @@ CSV_COLUMNS = {
     "total_floors": "total_floors",
     "construction_type": "construction_type",
     "is_new_build": "is_new_build",
+    # Written by cleaning/building_features.py; the names already match, and
+    # listing them keeps the CSV and database feature sets visibly identical.
+    "building_type": "building_type",
+    "renovation_condition": "renovation_condition",
     "latitude": "latitude",
     "longitude": "longitude",
     "price_amount": "price_amd",
@@ -120,7 +127,13 @@ def load_from_database(conninfo: str | None = None) -> pd.DataFrame:
 
 def load_from_csv(path: str | Path) -> pd.DataFrame:
     raw = pd.read_csv(path, encoding="utf-8-sig", low_memory=False)
-    df = raw.rename(columns=CSV_COLUMNS)
+    # Newer cleaned files carry a real "source" column ("list.am"); older ones
+    # only carry the file stem in "source_file". Renaming both would leave two
+    # columns of the same name, so the better label wins.
+    mapping = dict(CSV_COLUMNS)
+    if "source" in raw.columns:
+        mapping.pop("source_file", None)
+    df = raw.rename(columns=mapping)
     if "area_sqm" not in df.columns:
         unit = raw.get("area_unit", pd.Series("sqm", index=raw.index)).fillna("sqm")
         df["area_sqm"] = np.where(unit.eq("sqm"), raw["area_value"], np.nan)
@@ -136,6 +149,12 @@ def prepare_market_frame(df: pd.DataFrame) -> pd.DataFrame:
                 "latitude", "longitude", "price_original", "exchange_rate"):
         if col in out.columns:
             out[col] = pd.to_numeric(out[col], errors="coerce")
+
+    # A source without building characteristics stays usable: the column is
+    # created empty and reads as Unknown, never as a guessed value.
+    for col in ("building_type", "construction_type", "is_new_build", "renovation_condition"):
+        if col not in out.columns:
+            out[col] = None
 
     out = out[out["transaction_type"].eq("rent")]
     out = out[out["rental_period"].eq("monthly")]

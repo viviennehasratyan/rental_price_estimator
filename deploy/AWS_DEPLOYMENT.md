@@ -27,21 +27,38 @@ These are not in the Terraform yet; the app needs them.
 
 ## Database preparation (database teammate)
 
-1. Apply `database/schema.sql` to RDS.
-2. Add the reference rows the importer expects but the schema does not seed:
-   ```sql
-   INSERT INTO sources (name, base_url) VALUES
-     ('List.am','https://www.list.am'), ('Kvartal.am','https://kvartal.am'), ('WSE.am','https://wse.am')
-   ON CONFLICT (name) DO NOTHING;
-   INSERT INTO currencies (currency_code, name, symbol) VALUES ('RUB','Russian Ruble','₽')
-   ON CONFLICT (currency_code) DO NOTHING;
+`database/schema_corrected.sql` is the database the app runs on. It holds the
+complete dataset, area included, and nothing should go back to the earlier
+schema.
+
+1. **A new database**: apply `database/schema_corrected.sql`. It seeds all five
+   sources and the four currencies the dataset uses, so no extra inserts are
+   needed.
+2. **A database that is already loaded**: do not re-apply the schema, which
+   would mean reloading the data. Apply the migration instead - it changes no
+   listing, property or location row:
+   ```bash
+   psql -v ON_ERROR_STOP=1 -h <rds-endpoint> -U <user> -d rental_estimator \
+        -f database/migrations/001_price_history_and_rent_limits.sql
    ```
-3. Import with the **fixed** `cleaning/import_to_db.py` (this branch). The previous version stored `area_sqm = NULL` for all List.am rows (97% of the data) because they have no `area_unit`. If RDS was filled with the old script, clear the listing tables and import again:
+   It removes price observations that merely repeat the one before them (saved
+   first to `listing_prices_removed_duplicates`), stops later imports from
+   adding such repeats, and bounds stored monthly rent valuations.
+3. Import with `cleaning/import_to_db.py`. An earlier version stored
+   `area_sqm = NULL` for all List.am rows (97% of the data) because they have
+   no `area_unit`. Check with
+   `SELECT count(*), count(area_sqm) FROM properties;` - two equal numbers
+   (14,949) mean the database is the corrected one. Only if those numbers
+   differ was RDS filled by the old script, and only then clear and import
+   again:
    ```sql
    TRUNCATE listings, properties, locations RESTART IDENTITY CASCADE;
    ```
-   Check afterwards: `SELECT count(*), count(area_sqm) FROM properties;` should give two equal numbers (14,949).
-   `import_to_db.py` connects to `127.0.0.1:5432`; to reach RDS, run it from an EC2 instance through an SSH/SSM port forward, or set the host in the script for that run.
+   The importer reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and
+   `DB_PASSWORD`, so point it at RDS from an EC2 instance, or through an
+   SSH/SSM port forward, without editing the script. Running it again on an
+   unchanged dataset is a no-op; a later collection with changed rents appends
+   those observations.
 
 ## On each EC2 instance
 

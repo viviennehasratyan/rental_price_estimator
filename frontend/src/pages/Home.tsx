@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import CityGlyph from "../components/CityGlyph";
 import { ErrorState, Loading, SectionLabel } from "../components/States";
+import { useMoney } from "../lib/currency";
 import { api } from "../lib/api";
-import { amd, n, perSqm } from "../lib/format";
+import { n } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 export default function Home() {
+  const { money, perSqm } = useMoney();
   const overview = useApi(() => api.overview(), []);
   const districts = useApi(() => api.districts(), []);
   const ranked = (districts.data?.districts ?? [])
@@ -42,7 +44,7 @@ export default function Home() {
               {overview.data && (
                 <>
                   <Stat label="Usable rental listings" value={n(overview.data.listings)} />
-                  <Stat label="Median monthly rent" value={amd(overview.data.median_rent_amd)} />
+                  <Stat label="Median monthly rent" value={money(overview.data.median_rent_amd)} />
                   <Stat label="Median rent per m²" value={perSqm(overview.data.median_rent_per_sqm_amd)} />
                 </>
               )}
@@ -144,8 +146,8 @@ export default function Home() {
             <Big label="Total rental records in the database" value={n(overview.data.raw_rent_records)} />
             <Big label="Usable monthly rent records" value={n(overview.data.listings)} />
             <Big label="Districts covered" value={n(overview.data.districts_covered)} />
-            <Big label="Median monthly rent" value={amd(overview.data.median_rent_amd)} />
-            <Big label="Average monthly rent" value={amd(overview.data.mean_rent_amd)} />
+            <Big label="Median monthly rent" value={money(overview.data.median_rent_amd)} />
+            <Big label="Average monthly rent" value={money(overview.data.mean_rent_amd)} />
             <Big label="Median monthly rent per m²" value={perSqm(overview.data.median_rent_per_sqm_amd)} />
           </div>
         )}

@@ -1,26 +1,127 @@
 {
-  "model_version": "rentscope-20261210-1551-extra-trees",
-  "trained_at": "2026-12-10T15:51:35.847541+00:00",
+  "model_version": "rentscope-20261214-1739-extra-trees-enhanced",
+  "trained_at": "2026-12-14T17:39:30.908159+00:00",
   "algorithm": "Extra trees",
+  "feature_set": "enhanced",
+  "uses_building_features": true,
   "target": "monthly rent in AMD (model fitted on log scale)",
   "features": [
     "district",
+    "building_type",
+    "construction_type",
+    "is_new_build",
+    "renovation_condition",
     "area_sqm",
     "rooms",
     "floor",
     "total_floors",
     "floor_ratio"
   ],
+  "building_features": [
+    "building_type",
+    "construction_type",
+    "is_new_build",
+    "renovation_condition"
+  ],
+  "building_type_options": [
+    {
+      "value": "New Build",
+      "training_rows": 9527,
+      "well_evidenced": true
+    },
+    {
+      "value": "Stone Building",
+      "training_rows": 2142,
+      "well_evidenced": true
+    },
+    {
+      "value": "New Build - Stone Building",
+      "training_rows": 60,
+      "well_evidenced": true
+    },
+    {
+      "value": "New Build - Monolithic Building",
+      "training_rows": 36,
+      "well_evidenced": true
+    },
+    {
+      "value": "Panel Building",
+      "training_rows": 6,
+      "well_evidenced": false
+    },
+    {
+      "value": "Brick Building",
+      "training_rows": 5,
+      "well_evidenced": false
+    },
+    {
+      "value": "New Build - Panel Building",
+      "training_rows": 1,
+      "well_evidenced": false
+    },
+    {
+      "value": "Monolithic Building",
+      "training_rows": 1,
+      "well_evidenced": false
+    }
+  ],
+  "building_feature_coverage": {
+    "building_type": {
+      "rows_known": 11778,
+      "rows_total": 14949,
+      "coverage_pct": 78.78787878787878,
+      "categories": {
+        "New Build": 9527,
+        "Stone Building": 2142,
+        "New Build - Stone Building": 60,
+        "New Build - Monolithic Building": 36,
+        "Panel Building": 6,
+        "Brick Building": 5,
+        "New Build - Panel Building": 1,
+        "Monolithic Building": 1
+      }
+    },
+    "construction_type": {
+      "rows_known": 2251,
+      "rows_total": 14949,
+      "coverage_pct": 15.057863402234265,
+      "categories": {
+        "Stone": 2202,
+        "Monolithic": 37,
+        "Panel": 7,
+        "Brick": 5
+      }
+    },
+    "is_new_build": {
+      "rows_known": 9624,
+      "rows_total": 14949,
+      "coverage_pct": 64.37888821994783,
+      "categories": {
+        "True": 9624
+      }
+    },
+    "renovation_condition": {
+      "rows_known": 53,
+      "rows_total": 14949,
+      "coverage_pct": 0.3545387651347916,
+      "categories": {
+        "Capital Renovation": 39,
+        "Euro Renovation": 9,
+        "Renovated": 5
+      }
+    }
+  },
+  "unknown_label": "Unknown",
   "data": {
     "source": "db",
     "rows_loaded": 14949,
     "usable_rows": 14949,
-    "rows_excluded_as_extreme": 17,
-    "rows_used": 14932,
-    "train_rows": 11947,
-    "test_rows": 2985,
+    "rows_excluded_as_extreme": 0,
+    "rows_used": 14949,
+    "train_rows": 11944,
+    "test_rows": 3005,
     "sources": {
-      "List.am": 14566,
+      "List.am": 14583,
       "WSE.am": 158,
       "Kvartal.am": 93,
       "Estate.am": 62,
@@ -28,81 +129,231 @@
     }
   },
   "validation": {
-    "method": "Group hold-out (20% of apartments) + 5-fold GroupKFold CV on the rest; repeated listings of one apartment never span train and test.",
+    "method": "Group hold-out (20% of apartments) + 5-fold GroupKFold CV on the rest; repeated listings of one apartment never span train and test. The baseline and enhanced feature sets use the identical split and folds.",
     "cross_validation": [
       {
         "model": "Ridge regression",
-        "mae_amd": 94744.46172551697,
-        "rmse_amd": 171245.82240040373,
-        "r2": 0.5169213392933029,
-        "median_abs_pct_error": 14.490483220876285
+        "mae_amd": 92079.37259999606,
+        "rmse_amd": 165488.45633362993,
+        "r2": 0.5456082265332708,
+        "median_abs_pct_error": 14.166944357400649
       },
       {
         "model": "Random forest",
-        "mae_amd": 89675.58973734987,
-        "rmse_amd": 146942.66408406614,
-        "r2": 0.6443083244434056,
-        "median_abs_pct_error": 13.950504141724293
+        "mae_amd": 88614.1586148251,
+        "rmse_amd": 145789.64149921658,
+        "r2": 0.6473463474661032,
+        "median_abs_pct_error": 13.769170267000753
       },
       {
         "model": "Extra trees",
-        "mae_amd": 88482.84476240512,
-        "rmse_amd": 146809.41980862845,
-        "r2": 0.6449530982677598,
-        "median_abs_pct_error": 13.781061874293954
+        "mae_amd": 87634.0278073993,
+        "rmse_amd": 145218.3963921651,
+        "r2": 0.6501045269783039,
+        "median_abs_pct_error": 13.60803333725516
       },
       {
         "model": "Gradient boosting",
-        "mae_amd": 89778.88063118301,
-        "rmse_amd": 148045.37648647177,
-        "r2": 0.6389498082085834,
-        "median_abs_pct_error": 13.928846565495123
+        "mae_amd": 87637.77715802948,
+        "rmse_amd": 145716.71546483456,
+        "r2": 0.647699063886338,
+        "median_abs_pct_error": 13.442294904046747
       }
     ],
     "test": {
-      "mae_amd": 90761.20787488631,
-      "rmse_amd": 150632.62783853785,
-      "r2": 0.6473580324852759,
-      "median_abs_pct_error": 14.209462060488596
+      "mae_amd": 87772.10331353253,
+      "rmse_amd": 152110.22319916432,
+      "r2": 0.6662344733269726,
+      "median_abs_pct_error": 13.37436065343982
     },
     "median_baseline_test": {
-      "mae_amd": 150304.37609380233,
-      "rmse_amd": 262385.86503195437,
-      "r2": -0.06998271451579563,
-      "median_abs_pct_error": 23.695
+      "mae_amd": 150474.77884858567,
+      "rmse_amd": 269688.45762321405,
+      "r2": -0.04917851829234898,
+      "median_abs_pct_error": 24.931949999999997
+    },
+    "comparison": {
+      "baseline": {
+        "algorithm": "Extra trees",
+        "features": [
+          "district",
+          "area_sqm",
+          "rooms",
+          "floor",
+          "total_floors",
+          "floor_ratio"
+        ],
+        "test": {
+          "mae_amd": 89580.7837067213,
+          "rmse_amd": 156334.04095305316,
+          "r2": 0.6474410221217612,
+          "median_abs_pct_error": 13.552679870926937
+        },
+        "cross_validation": [
+          {
+            "model": "Ridge regression",
+            "mae_amd": 94905.35889253653,
+            "rmse_amd": 172739.63675415126,
+            "r2": 0.5049158140111352,
+            "median_abs_pct_error": 14.496195029855297
+          },
+          {
+            "model": "Random forest",
+            "mae_amd": 90746.9800787477,
+            "rmse_amd": 148913.39878723992,
+            "r2": 0.6320722010664945,
+            "median_abs_pct_error": 14.029526533229742
+          },
+          {
+            "model": "Extra trees",
+            "mae_amd": 89629.80311730957,
+            "rmse_amd": 148113.60961911292,
+            "r2": 0.63601374625,
+            "median_abs_pct_error": 13.945502191723918
+          },
+          {
+            "model": "Gradient boosting",
+            "mae_amd": 89995.17741830334,
+            "rmse_amd": 148522.8452436827,
+            "r2": 0.6339995907103987,
+            "median_abs_pct_error": 13.960342043626046
+          }
+        ],
+        "interval_coverage": 0.8046589018302829
+      },
+      "enhanced": {
+        "algorithm": "Extra trees",
+        "features": [
+          "district",
+          "building_type",
+          "construction_type",
+          "is_new_build",
+          "renovation_condition",
+          "area_sqm",
+          "rooms",
+          "floor",
+          "total_floors",
+          "floor_ratio"
+        ],
+        "test": {
+          "mae_amd": 87772.10331353253,
+          "rmse_amd": 152110.22319916432,
+          "r2": 0.6662344733269726,
+          "median_abs_pct_error": 13.37436065343982
+        },
+        "cross_validation": [
+          {
+            "model": "Ridge regression",
+            "mae_amd": 92079.37259999606,
+            "rmse_amd": 165488.45633362993,
+            "r2": 0.5456082265332708,
+            "median_abs_pct_error": 14.166944357400649
+          },
+          {
+            "model": "Random forest",
+            "mae_amd": 88614.1586148251,
+            "rmse_amd": 145789.64149921658,
+            "r2": 0.6473463474661032,
+            "median_abs_pct_error": 13.769170267000753
+          },
+          {
+            "model": "Extra trees",
+            "mae_amd": 87634.0278073993,
+            "rmse_amd": 145218.3963921651,
+            "r2": 0.6501045269783039,
+            "median_abs_pct_error": 13.60803333725516
+          },
+          {
+            "model": "Gradient boosting",
+            "mae_amd": 87637.77715802948,
+            "rmse_amd": 145716.71546483456,
+            "r2": 0.647699063886338,
+            "median_abs_pct_error": 13.442294904046747
+          }
+        ],
+        "interval_coverage": 0.8039933444259567
+      },
+      "enhanced_minus_baseline": {
+        "mae_amd": -1808.6803931887698,
+        "rmse_amd": -4223.817753888841,
+        "r2": 0.018793451205211364,
+        "median_abs_pct_error": -0.17831921748711643
+      }
     }
   },
   "interval": {
     "level": 0.8,
     "method": "Quantiles of out-of-fold log residuals (split-conformal style)",
-    "log_residual_low": -0.2744126016439648,
-    "log_residual_high": 0.29072911239618904,
-    "test_coverage": 0.7979899497487437
+    "log_residual_low": -0.26904078204345744,
+    "log_residual_high": 0.2845075750863883,
+    "test_coverage": 0.8039933444259567
   },
   "feature_importance": [
     {
-      "feature": "area_sqm",
-      "importance": 0.0906762148893549
+      "feature": "district",
+      "importance": 0.08291831742792996
     },
     {
-      "feature": "district",
-      "importance": 0.07684110759606197
+      "feature": "area_sqm",
+      "importance": 0.08096482675776914
     },
     {
       "feature": "rooms",
-      "importance": 0.019481146705368935
+      "importance": 0.02736715262476694
     },
     {
       "feature": "total_floors",
-      "importance": 0.017496970687177982
+      "importance": 0.009057578401355765
+    },
+    {
+      "feature": "building_type",
+      "importance": 0.006070806294626396
+    },
+    {
+      "feature": "is_new_build",
+      "importance": 0.004673834350212925
     },
     {
       "feature": "floor",
-      "importance": 0.004090458081518955
+      "importance": 0.0033490947174302623
     },
     {
       "feature": "floor_ratio",
-      "importance": 0.00031867981444197446
+      "importance": 0.001517401006169422
+    },
+    {
+      "feature": "renovation_condition",
+      "importance": 4.0069054889124715e-06
+    },
+    {
+      "feature": "construction_type",
+      "importance": -0.0005597446878491452
+    }
+  ],
+  "baseline_feature_importance": [
+    {
+      "feature": "area_sqm",
+      "importance": 0.08661453108796008
+    },
+    {
+      "feature": "district",
+      "importance": 0.08153777754757227
+    },
+    {
+      "feature": "rooms",
+      "importance": 0.029696830063641388
+    },
+    {
+      "feature": "total_floors",
+      "importance": 0.018615948531967418
+    },
+    {
+      "feature": "floor",
+      "importance": 0.005817494504360693
+    },
+    {
+      "feature": "floor_ratio",
+      "importance": 0.0018141330107598942
     }
   ],
   "input_ranges": {
@@ -110,7 +361,7 @@
       "min": 9.0,
       "p01": 32.0,
       "p99": 210.0,
-      "max": 505.0
+      "max": 600.0
     },
     "rooms": {
       "min": 1.0,
@@ -132,18 +383,19 @@
     }
   },
   "district_counts": {
-    "Kentron": 5802,
-    "Arabkir": 3793,
+    "Kentron": 5807,
+    "Arabkir": 3795,
     "Ajapnyak": 1139,
     "Davtashen": 847,
     "Kanaker-Zeytun": 787,
     "Nor Nork": 597,
-    "Avan": 591,
-    "Malatia-Sebastia": 587,
-    "Shengavit": 444,
-    "Erebuni": 213,
-    "Nork-Marash": 130,
+    "Avan": 593,
+    "Malatia-Sebastia": 592,
+    "Shengavit": 445,
+    "Erebuni": 214,
+    "Nork-Marash": 131,
     "Nubarashen": 2
   },
-  "min_district_records": 15
+  "min_district_records": 15,
+  "min_category_rows": 30
 }
