@@ -60,8 +60,8 @@ test("the accepted rent band is converted once, not twice", () => {
   assert.equal(Math.round(usd.min), 83);
   assert.equal(Math.round(usd.max), 13895);
   // The label describes the same bound as the number beside it.
-  assert.equal(usd.minLabel, `$${Math.round(usd.min).toLocaleString("en-US")}`);
-  assert.equal(usd.maxLabel, `$${Math.round(usd.max).toLocaleString("en-US")}`);
+  assert.equal(usd.minLabel, `$${(Math.ceil(usd.min * 100) / 100).toLocaleString("en-US", {minimumFractionDigits: 2})}`);
+  assert.equal(usd.maxLabel, `$${(Math.floor(usd.max * 100) / 100).toLocaleString("en-US", {minimumFractionDigits: 2})}`);
 
   // No rate means no conversion.
   assert.equal(priceBand(limits, "USD", null)!.min, 30000);

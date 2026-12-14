@@ -49,8 +49,12 @@ export function priceBand(
   return {
     min: limits.rent_min_amd / perUnit,
     max: limits.rent_max_amd / perUnit,
-    minLabel: formatMoney(limits.rent_min_amd, currency, rate),
-    maxLabel: formatMoney(limits.rent_max_amd, currency, rate),
+    minLabel: inUsd(currency, rate)
+      ? "$" + (Math.ceil(limits.rent_min_amd * 100 / perUnit) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })
+      : formatMoney(limits.rent_min_amd, currency, rate),
+    maxLabel: inUsd(currency, rate)
+      ? "$" + (Math.floor(limits.rent_max_amd * 100 / perUnit) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })
+      : formatMoney(limits.rent_max_amd, currency, rate),
   };
 }
 
@@ -59,6 +63,10 @@ export const pct = (v: number | null | undefined, digits = 0) =>
   v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(digits)}%`;
 
 export const featureLabel: Record<string, string> = {
+  building_type: "Building type",
+  construction_type: "Construction",
+  is_new_build: "New build",
+  renovation_condition: "Renovation",
   district: "District",
   area_sqm: "Total area",
   rooms: "Rooms",

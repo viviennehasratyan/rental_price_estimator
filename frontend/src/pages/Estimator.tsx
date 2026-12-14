@@ -7,8 +7,8 @@ import { api, type EstimateInput, type EstimateResult, type Meta } from "../lib/
 import { featureLabel, n, pct, priceBand, convertPriceInput } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
-type Form = { district: string; area: string; rooms: string; floor: string; total: string; price: string };
-const EMPTY: Form = { district: "", area: "", rooms: "", floor: "", total: "", price: "" };
+type Form = { building: string; district: string; area: string; rooms: string; floor: string; total: string; price: string };
+const EMPTY: Form = { building: "", district: "", area: "", rooms: "", floor: "", total: "", price: "" };
 
 function validate(f: Form, band: ReturnType<typeof priceBand>): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
@@ -78,6 +78,8 @@ export default function Estimator() {
       rooms: form.rooms ? Number(form.rooms) : null,
       floor: form.floor ? Number(form.floor) : null,
       total_floors: form.total ? Number(form.total) : null,
+      building_type: form.building || null,
+      renovation_condition: null,
       advertised_price: form.price ? Number(form.price) : null,
       currency: form.price ? priceCurrency : currency,
     };
@@ -137,9 +139,12 @@ export default function Estimator() {
                     <input className="field num" inputMode="numeric" value={form.total} onChange={(e) => set("total")(e.target.value)} aria-invalid={!!show("total")} placeholder="e.g. 9" />
                   </Field>
                 </div>
-                <p className="text-xs text-muted">
-                  Only these fields are used: they are the ones our data sources publish for almost every listing.
-                </p>
+                <Field label="Building type">
+                  <select aria-label="Building type" className="field" value={form.building} onChange={e => set("building")(e.target.value)}>
+                    <option value="">Not specified</option>
+                    {meta.data.building_types.map(o => <option key={o.value} value={o.value}>{o.value} ({n(o.training_rows)} listings)</option>)}
+                  </select>
+                </Field>
               </Fieldset>
 
               <Fieldset title="Advertised price (optional)">
@@ -154,10 +159,10 @@ export default function Estimator() {
                     </select>
                   </Field>
                 </div>
-                {currency === "USD" && rate && (
+                {rate && (
                   <p className="text-xs text-muted">
                     Prices are converted at {rate.amd_per_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD per USD
-                    ({rate.source}, {rate.as_of}). The whole app uses this rate.
+                    ({rate.source}, {rate.effective_date ?? "date unknown"}, {rate.status}, {rate.is_fresh ? "fresh" : "stale"}). The whole app uses this rate.
                   </p>
                 )}
                 {band && (
@@ -289,12 +294,12 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-coral">Estimated fair monthly rent</p>
           <p className="text-xs text-paper/50">
-            {r.input.district} · {r.input.area_sqm} m²{r.input.rooms ? ` · ${r.input.rooms} rooms` : ""}
+            {r.input.district}{r.input.building_type && " · " + r.input.building_type} · {r.input.area_sqm} m²{r.input.rooms ? ` · ${r.input.rooms} rooms` : ""}
           </p>
         </div>
         <p className="num mt-4 font-display text-5xl md:text-7xl">{money(e.estimate_amd)}</p>
         {amdPerUsd && (
-          <p className="num mt-1 text-paper/60">{otherMoney(e.estimate_amd)} per month at {r.exchange_rate.amd_per_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD per USD</p>
+          <p className="num mt-1 text-paper/60">{otherMoney(e.estimate_amd)} per month at {amdPerUsd?.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD per USD</p>
         )}
 
         <div className="mt-10">
@@ -413,7 +418,7 @@ function Comparables({ r }: { r: EstimateResult }) {
                 <tr key={i} className="num border-b border-line">
                   <td className="py-2.5 pr-3">{c.area_sqm} m²</td>
                   <td className="py-2.5 pr-3">{c.rooms ?? "—"}</td>
-                  <td className="py-2.5 pr-3">{c.floor ? `${c.floor}${c.total_floors ? ` / ${c.total_floors}` : ""}` : "—"}</td>
+                  <td className="py-2.5 pr-3">{c.floor ? `${c.floor}${c.total_floors ? ` / ${c.total_floors}` : ""}` : "—"}{c.building_type && <small className="block">{c.building_type}</small>}</td>
                   <td className="py-2.5 pr-3 text-right font-semibold">
                     {money(c.rent_amd)}
                     {c.currency_original && c.currency_original !== "AMD" && (

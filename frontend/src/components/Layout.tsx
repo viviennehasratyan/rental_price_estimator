@@ -23,7 +23,7 @@ export function Logo({ light = false }: { light?: boolean }) {
 export function CurrencySwitch({ className = "" }: { className?: string }) {
   const { currency, setCurrency, rate } = useCurrency();
   const title = rate
-    ? `1 USD = ${rate.amd_per_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD (${rate.source}, ${rate.as_of})`
+    ? `1 USD = ${rate.amd_per_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })} AMD (${rate.source}, ${rate.effective_date ?? "date unknown"}, ${rate.status}, ${rate.is_fresh ? "fresh" : "stale"})`
     : "No exchange rate available; figures are shown in AMD";
 
   return (

@@ -72,7 +72,7 @@ def run_import(settings, csv_path=FIXTURE, expected=3, monkeypatch=None):
            "DB_PASSWORD": settings.get("password", "")}
     for k, v in env.items():
         monkeypatch.setenv(k, v)
-    import_to_db.main(str(csv_path), expected)
+    import_to_db.main(str(csv_path), expected, apply=True)
 
 
 def scalar(settings, sql, params=None):

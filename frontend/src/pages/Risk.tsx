@@ -39,7 +39,7 @@ export default function Risk() {
         )}
       </div>
 
-      <CheckListing districts={meta.data?.districts.map((d) => d.name) ?? []} limits={meta.data?.limits} />
+      <CheckListing types={meta.data?.building_types.map(o => o.value) ?? []} districts={meta.data?.districts.map((d) => d.name) ?? []} limits={meta.data?.limits} />
 
       <section className="mt-16">
         <div className="flex flex-wrap items-end gap-4 border-y border-line py-4">
@@ -114,10 +114,10 @@ export default function Risk() {
   );
 }
 
-function CheckListing({ districts, limits }: { districts: string[]; limits?: RentLimits }) {
+function CheckListing({ types, districts, limits }: { types: string[]; districts: string[]; limits?: RentLimits }) {
   const { money, perSqm } = useMoney();
   const { currency, setCurrency, rate } = useCurrency();
-  const [f, setF] = useState({ district: "", area: "", rooms: "", price: "" });
+  const [f, setF] = useState({ building: "", district: "", area: "", rooms: "", price: "" });
 
   const [priceCurrency, setPriceCurrency] =
     useState<"AMD" | "USD">("AMD");
@@ -148,7 +148,7 @@ function CheckListing({ districts, limits }: { districts: string[]; limits?: Ren
     setBusy(true);
     setErr(null);
     try {
-      setRes(await api.analyze({ district: f.district, area_sqm: area, rooms, asking_price: price, currency: priceCurrency }));
+      setRes(await api.analyze({ building_type: f.building || null, district: f.district, area_sqm: area, rooms, asking_price: price, currency: priceCurrency }));
     } catch (e2) {
       setErr((e2 as Error).message);
     } finally {
@@ -173,6 +173,10 @@ function CheckListing({ districts, limits }: { districts: string[]; limits?: Ren
           <select aria-label="District" className="field col-span-2" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })}>
             <option value="">District</option>
             {districts.map((d) => <option key={d}>{d}</option>)}
+          </select>
+          <select aria-label="Building type" className="field col-span-2" value={f.building} onChange={e => setF({...f, building: e.target.value})}>
+            <option value="">Building type · Not specified</option>
+            {types.map(t => <option key={t}>{t}</option>)}
           </select>
           <input aria-label="Area in square metres" className="field num" placeholder="Area, m²" inputMode="decimal" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} />
           <input aria-label="Rooms" className="field num" placeholder="Rooms" inputMode="numeric" value={f.rooms} onChange={(e) => setF({ ...f, rooms: e.target.value })} />
@@ -201,7 +205,7 @@ function CheckListing({ districts, limits }: { districts: string[]; limits?: Ren
                 <div><dt className="text-muted">Comparable market rent</dt><dd className="font-bold">{money(res.market_rent_amd)}</dd></div>
                 <div><dt className="text-muted">Deviation</dt><dd className="font-bold">{pct(res.deviation_pct)}</dd></div>
                 <div><dt className="text-muted">Usual range per m²</dt><dd className="font-bold">{perSqm(res.typical_low_per_sqm_amd)} – {perSqm(res.typical_high_per_sqm_amd)}</dd></div>
-                <p className="col-span-2 text-xs text-muted">{res.method}; {n(res.group_size)} listings in the group.</p>
+                <p className="col-span-2 text-xs text-muted">{res.method}{res.building_type_used && " · " + res.building_type_used} · {n(res.group_size)} listings in the group.</p>
                 {res.warnings?.map((w) => (
                   <p key={w} className="col-span-2 border-l-2 border-coral pl-3 text-xs text-slate">{w}</p>
                 ))}

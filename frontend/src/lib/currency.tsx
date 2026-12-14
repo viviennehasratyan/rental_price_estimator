@@ -33,7 +33,14 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       .meta()
       .then((m) => live && m.exchange_rate && setRate(m.exchange_rate))
       .catch(() => undefined); // pages report their own load errors
+    const refresh = () => api.exchangeRate()
+      .then(next => { if (live) setRate(next) })
+      .catch(() => { if (live) setRate(prev => prev && {...prev, is_fresh: false, status: "cached"}) });
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
     return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
       live = false;
     };
   }, []);

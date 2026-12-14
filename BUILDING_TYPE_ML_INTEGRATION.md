@@ -1,70 +1,30 @@
-# RentScope building-type and ML integration
+# RentScope building characteristics and currency
 
-## Feature contract
+## Local database
 
-The model uses all of these separate signals:
+Use `rentscope_schema_test` in both DB_NAME and POSTGRES_DB. Keep credentials in the ignored local environment. The database service publishes port 5432 on loopback. From the host use DB_HOST=127.0.0.1 and from Compose use DB_HOST=db.
 
-- `building_type`: combined ML-facing category. If `is_new_build` is true and a material is known, values include `New Build - Stone Building` and `New Build - Monolithic Building`. If the material is unknown, the value is `New Build`.
-- `construction_type`: standardized material/type (`Stone`, `Monolithic`, `Panel`, `Brick`, `Mixed`, or `Other`).
-- `is_new_build`: tri-state boolean; unknown remains unknown, not false.
-- `renovation_condition`: normalized condition where explicit evidence exists.
+Run `bash scripts/apply_database_integration.sh` after confirming the target and backup space. It verifies a custom format backup, applies the additive migration, fills missing characteristics from listing evidence, and runs the audit. It does not import a CSV. Review audit output and compare listing, history, archive and property identifiers to the pre-migration snapshot.
 
-The original Armenian/source value is retained in `construction_type_raw` and the raw source files are not modified.
+The raw field preserves source wording. A text-derived construction category must never become a raw label on a later pass. A missing new-build statement stays unknown. The training query takes the latest specified AMD observation for each monthly residential rental. It does not convert historic prices at today's rate.
 
-## Rebuild the processed/model datasets (no scraping)
+## Training and serving
 
-```bash
-python -m cleaning.main
-python -m cleaning.prepare_modeling_dataset
-python -m cleaning.import_to_db
-```
+With the backend dependency versions and local DB variables set, run `python ml-engine/train.py --source db`. Deploy the joblib artifact and model card together. Rebuild the backend after replacing them. Only load trusted joblib files.
 
-The last command is a dry run by default. It validates the generated modeling file and does not connect to PostgreSQL.
+The group signature combines district, rounded area, rooms, floor and building height. This approximates property identity. Changed attributes can split related records and different apartments can share a signature. The same 20% group holdout and five training folds are used for both sets. Preprocessing fits within each fold. The full dataset is used for refitting after evaluation. No price-based outlier thresholds are learned before splitting.
 
-The modeling builder uses the project's existing AMD reference-rate table dated `2026-12-04`. Those are the package's configured rates; replace them only when a newly verified CBA rate table is available.
+| Extra Trees | CV MAE (AMD) | CV RMSE (AMD) | CV R² | Test MAE (AMD) | Test RMSE (AMD) | Test R² |
+|---|---:|---:|---:|---:|---:|---:|
+| Base | 89,630 | 148,114 | 0.636 | 89,581 | 156,334 | 0.647 |
+| Building features | 87,634 | 145,218 | 0.650 | 87,772 | 152,110 | 0.666 |
 
-## Existing PostgreSQL database
+The December 14 run included 11,944 development and 3,005 held-out rows. Test coverage of the enhanced 80% interval was 80.4%. Feature importance is the increase in mean absolute log error after permutation. Related building signals share information. These values do not measure causal premiums.
 
-1. Back up the database first.
-2. Apply the additive migration:
+The estimator accepts optional building_type, construction_type, is_new_build and renovation_condition. The combined category supplies material and new-build status when known. Unrecognized building types produce a warning. The risk endpoint restricts matching to the selected category only when at least ten listings remain.
 
-```bash
-docker exec -i rental-estimator-db psql -U rental_user -d rental_estimator < database/migrations/20261213_building_features_and_ml_view.sql
-```
+## Currency and verification
 
-3. Backfill features using listing title, description, URL slug, and existing structured construction type:
+Compose refreshes the Central Bank of Armenia USD quote every 900 seconds by default. Set EXCHANGE_RATE_REFRESH_SECONDS and EXCHANGE_RATE_TIMEOUT_SECONDS in the Compose environment to tune the schedule. The backend writes validated quotes atomically to the fx_cache volume. On failure it uses the saved rate within its age limit, then the historical USD reference. Check /api/exchange-rate for status, effective date and fetch time.
 
-```bash
-python -m cleaning.backfill_building_features
-```
-
-4. Run the read-only database audit and inspect building-type coverage.
-5. Only after reviewing the audit, import the prepared dataset:
-
-```bash
-python -m cleaning.import_to_db --apply
-```
-
-The importer checks that the building-feature migration exists before making any writes. It uses the unique `(source_id, external_id)` listing key and `(listing_id, observed_at)` price key to avoid duplicate listing/price observations on reruns. It does not delete existing records.
-
-## Train/evaluate the model
-
-The analysis scripts now read `data/processed/yerevan_rentals_modeling.csv`, whose target is normalized to AMD. Set `MODEL_DATA_SOURCE=postgres` only after the migration and import have completed; the PostgreSQL view exposes the same feature set and AMD target.
-
-The model's categorical preprocessing one-hot encodes `building_type`, `construction_type`, `is_new_build`, and `renovation_condition`. The model learns price relationships from observed records; no fixed premium is assigned to any building type.
-
-## Inference helper
-
-`ml-engine/predict.py` provides `predict_monthly_rent(payload)`. It accepts the construction type and new-build status, derives the combined `building_type`, and returns the predicted monthly rent in AMD. For example, `construction_type="քարե շենք"` and `is_new_build=True` become `New Build - Stone Building`.
-
-The helper loads `models/extra_trees.joblib`. It is a prediction helper, not an HTTP endpoint; the backend API in this package is currently empty and needs a separate API integration before the website can call it.
-
-## One-command local database integration
-
-After installing `requirements.txt`, the following script rebuilds the processed files from bundled raw data (without scraping), validates the import file, asks for explicit `APPLY` confirmation, creates a PostgreSQL custom-format backup, applies the migration, backfills existing properties, imports the 15,368 monthly-rent rows, and runs the read-only audit:
-
-```bash
-bash scripts/apply_database_integration.sh
-```
-
-Defaults match the verified local setup (`rental-estimator-db`, database `rental_estimator`, user `rental_user`). Override with `DB_CONTAINER`, `DB_NAME`, and `DB_USER` if those values differ. The script stops if the backup fails or the container is unavailable.
+Run `docker compose -f docker-compose.yml -f docker-compose.app.yml up -d --build --no-deps backend web` with the database running. Check /api/health, /api/meta and /api/exchange-rate at http://localhost:8080. Run the backend and ML tests with pytest, using --import-mode=importlib when combining the cleaning and backend suites. Run database tests only on a separate disposable test server. The pipeline and serving environments pin different pandas versions.

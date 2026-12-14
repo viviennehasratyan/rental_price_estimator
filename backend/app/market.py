@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .currency import Rate, resolve as resolve_rate
-from rentscope_ml.data import load_from_database, prepare_market_frame
+from .currency import currency, resolve
+from rentscope_ml.data import load_from_csv, load_from_database, prepare_market_frame
 
 log = logging.getLogger("rentscope.market")
 
@@ -25,15 +25,8 @@ class DataUnavailable(RuntimeError):
 class Snapshot:
     frame: pd.DataFrame
     loaded_at: float
-    rate: Rate
+    usd_rate: float | None
     raw_rows: int
-
-    @property
-    def usd_rate(self) -> float:
-        """AMD per USD for this snapshot. Every price in the data is AMD, so
-        one rate converts all of them and the figures stay consistent across
-        endpoints."""
-        return self.rate.amd_per_usd
 
 
 class MarketData:
@@ -48,18 +41,27 @@ class MarketData:
             if fresh:
                 return self._snap
             try:
-                raw = load_from_database()
+                if config.MARKET_DATA_SOURCE == "csv":
+                    raw = load_from_csv(config.MARKET_CSV)
+                else:
+                    raw = load_from_database()
                 frame = prepare_market_frame(raw)
-                rate = resolve_rate(frame)
-                self._snap = Snapshot(frame, time.time(), rate, len(raw))
+                # The rate stored with the data is the one the AMD prices were
+                # built with. It is history, not today's rate: it is handed to
+                # the currency service only as the last-resort fallback, and it
+                # never restates a stored price.
+                fallback = resolve(frame)
+                dataset_rate = fallback.amd_per_usd
+                currency.set_dataset_fallback(dataset_rate, fallback.as_of)
+                currency.dataset_source = fallback.source
+                self._snap = Snapshot(frame, time.time(), dataset_rate, len(raw))
                 self.last_error = None
-                log.info("Loaded %s market rows (%s raw); %s AMD per USD (%s)",
-                         len(frame), len(raw), rate.amd_per_usd, rate.source)
+                log.info("Loaded %s market rows (%s raw)", len(frame), len(raw))
             except Exception as exc:  # keep serving the last good copy if there is one
                 self.last_error = str(exc).splitlines()[0]
                 log.error("Market data load failed: %s", self.last_error)
                 if self._snap is None:
-                    raise DataUnavailable("The rental database is not reachable right now.") from exc
+                    raise DataUnavailable("The rental dataset is not reachable right now.") from exc
             return self._snap
 
 
@@ -159,6 +161,11 @@ def comparables(df: pd.DataFrame, district: str, area: float, rooms: float | Non
             "rent_original": None if pd.isna(r.get("price_original")) else float(r["price_original"]),
             "currency_original": r.get("currency_original"),
             "rent_per_sqm_amd": float(r["price_per_sqm"]),
+            "building_type": None if pd.isna(r.get("building_type")) else r.get("building_type"),
+            "construction_type": None if pd.isna(r.get("construction_type")) else r.get("construction_type"),
+            "is_new_build": None if pd.isna(r.get("is_new_build")) else bool(r.get("is_new_build")),
+            "renovation_condition": (None if pd.isna(r.get("renovation_condition"))
+                                     else r.get("renovation_condition")),
             "source": r["source"],
             "published_at": None if pd.isna(r.get("published_at")) else r["published_at"].date().isoformat(),
             "listing_url": r.get("listing_url") if config.SHOW_LISTING_LINKS else None,

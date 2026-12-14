@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "ml-engine"))
 
 from app import market as market_module  # noqa: E402
-from app.currency import Rate  # noqa: E402
+from app.currency import CurrencyService, currency  # noqa: E402
 from app.main import app  # noqa: E402
 from rentscope_ml import limits  # noqa: E402
 from rentscope_ml.data import prepare_market_frame  # noqa: E402
@@ -47,10 +47,18 @@ def build_frame(n_per_district=60, usd_rows=False):
     return prepare_market_frame(pd.concat(rows, ignore_index=True))
 
 
+@pytest.fixture(autouse=True)
+def offline_rates(monkeypatch):
+    isolated = CurrencyService(cache_file="")
+    isolated.scheduled = True
+    monkeypatch.setattr(currency, "__dict__", isolated.__dict__)
+
+
 @pytest.fixture
 def client(monkeypatch):
     frame = build_frame()
-    snap = market_module.Snapshot(frame, time.time(), Rate(RATE, "test rate", "2026-12-04"), len(frame))
+    currency.set_dataset_fallback(RATE, "2026-12-04")
+    snap = market_module.Snapshot(frame, time.time(), RATE, len(frame))
     monkeypatch.setattr(market_module.market, "_snap", snap)
     return TestClient(app)
 

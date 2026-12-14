@@ -13,7 +13,7 @@ ALTER TABLE properties
 UPDATE properties
 SET construction_type_raw = construction_type
 WHERE construction_type IS NOT NULL
-  AND construction_type_raw IS NULL;
+  AND construction_type_raw IS NULL AND building_type IS NULL;
 
 -- Normalize known labels but preserve unfamiliar existing values for review.
 UPDATE properties
@@ -36,7 +36,7 @@ SET construction_type = CASE lower(trim(construction_type))
     WHEN 'other' THEN 'Other'
     ELSE construction_type
 END
-WHERE construction_type IS NOT NULL;
+WHERE construction_type IS NOT NULL AND construction_type IS NOT DISTINCT FROM construction_type_raw AND building_type IS NULL;
 
 -- Initial labels use structured evidence. Text backfill enriches them later.
 UPDATE properties
@@ -55,7 +55,7 @@ SET building_type = CASE
     WHEN construction_type = 'Other' THEN 'Other Building Type'
     ELSE NULL
 END
-WHERE building_type IS NULL;
+WHERE building_type IS NULL AND (is_new_build OR construction_type IN ('Stone','Brick','Mixed','Other','Monolithic','Panel'));
 
 COMMENT ON COLUMN properties.building_type IS
     'ML-facing building category. New-build status is combined with known construction material; NULL means unknown.';

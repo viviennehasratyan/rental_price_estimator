@@ -1,25 +1,22 @@
-"""Plausible monthly rent bounds, shared by the model and the API.
+"""Plausible monthly rent bounds, shared by the model, the API and the UI.
 
-The numbers come from the dataset the app serves - 14,949 Yerevan rental
-listings in the team's PostgreSQL database - as summarised in the committed
-exploratory reports:
+The bounds are a sanity filter on money, not a market judgement, so they are
+expressed in AMD and never recomputed from a live exchange rate. A USD figure
+the user types is converted to AMD once, with the rate the API publishes, and
+checked here.
 
-    reports/exploratory_analysis/price_statistics_by_source.csv
-        observed monthly rents   45,000 - 3,598,400 AMD
-    reports/data_quality/outlier_summary_iqr.csv
-        1.5 x IQR fences         50,000 -   770,000 AMD (1,291 listings outside)
+HARD bounds sit outside everything the dataset contains, so no real listing and
+no sound prediction is rejected. They catch impossible values: a rent typed
+without its thousands, a figure inflated a thousandfold, a model extrapolating
+far past its training data.
 
-HARD bounds sit outside everything observed, so no real listing or sound
-prediction is rejected: the floor is about a third below the cheapest listing,
-the ceiling about 1.4x the most expensive one. They catch impossible values -
-a rent typed without its thousands, a price inflated a thousandfold, a model
-extrapolating far past its training data - and nothing else.
+TYPICAL bounds are the 1.5 x IQR fences from the committed data-quality report
+(reports/data_quality/outlier_summary_iqr.csv). Values inside the hard bounds
+but outside this band are accepted and flagged, never refused: unusual rents
+are real, and the Listing Risk page exists to show them.
 
-TYPICAL bounds are the IQR fences. Values inside the hard bounds but outside
-this band are accepted and flagged, never refused: unusual rents are real and
-the Listing Risk page exists to show them.
-
-Both can be overridden with environment variables when the dataset is replaced.
+Every bound can be overridden with an environment variable when the dataset is
+replaced.
 """
 
 from __future__ import annotations
@@ -31,18 +28,16 @@ RENT_MAX_AMD = float(os.getenv("RENT_MAX_AMD", "5000000"))
 RENT_TYPICAL_MIN_AMD = float(os.getenv("RENT_TYPICAL_MIN_AMD", "50000"))
 RENT_TYPICAL_MAX_AMD = float(os.getenv("RENT_TYPICAL_MAX_AMD", "770000"))
 
-_AMD = "{:,.0f}"
-
 
 def format_amd(value: float) -> str:
-    return f"{_AMD.format(value)} AMD"
+    return f"{value:,.0f} AMD"
 
 
 def rejection(amount_amd: float | None, label: str = "Monthly rent") -> str | None:
     """Reason the amount cannot be a monthly rent in Yerevan, or None."""
     if amount_amd is None:
         return None
-    if not (amount_amd == amount_amd) or amount_amd in (float("inf"), float("-inf")):  # NaN / inf
+    if amount_amd != amount_amd or amount_amd in (float("inf"), float("-inf")):  # NaN / inf
         return f"{label} is not a usable number."
     if amount_amd < RENT_MIN_AMD:
         return (f"{label} {format_amd(amount_amd)} is below the lowest plausible monthly rent "

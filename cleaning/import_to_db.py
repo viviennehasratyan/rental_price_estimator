@@ -239,8 +239,8 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS, ap
     required_columns = {
         "source_file", "external_id", "property_type", "district", "area_value",
         "price_amount", "price_amount_original", "currency_original",
-        "exchange_rate_to_amd", "exchange_rate_date", "building_type",
-        "construction_type", "is_new_build", "renovation_condition",
+        "exchange_rate_to_amd", "exchange_rate_date",
+        "construction_type", "is_new_build",
     }
     missing = sorted(required_columns - set(listings[0]))
     if missing:
@@ -469,7 +469,7 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS, ap
                             floor = COALESCE(%s, floor),
                             total_floors = COALESCE(%s, total_floors),
                             construction_type = COALESCE(%s, construction_type),
-                            construction_type_raw = COALESCE(%s, construction_type_raw),
+                            construction_type_raw = COALESCE(construction_type_raw, %s),
                             year_built = COALESCE(%s, year_built),
                             is_new_build = COALESCE(%s, is_new_build),
                             renovation_condition = COALESCE(%s, renovation_condition),
