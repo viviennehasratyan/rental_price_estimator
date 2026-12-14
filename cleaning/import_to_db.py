@@ -15,7 +15,6 @@ from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 
-import psycopg
 
 # Rows the second (corrected) database holds for the December 2026 collection.
 EXPECTED_LISTINGS = int(os.getenv("EXPECTED_LISTINGS", "14949"))
@@ -99,9 +98,19 @@ def integer(value):
 
 def boolean(value):
     value = clean(value)
+
     if value is None:
         return None
-    return value.lower() in ("true", "1", "yes")
+
+    lowered = value.lower()
+
+    if lowered in ("true", "1", "yes"):
+        return True
+
+    if lowered in ("false", "0", "no"):
+        return False
+
+    raise ValueError(f"Invalid boolean value: {value!r}")
 
 
 def parse_date(value):
@@ -191,9 +200,10 @@ def price_unchanged(latest, incoming):
 
 def get_database_settings():
     def container_env(name):
+        container_name = os.getenv("DB_CONTAINER", "rental-estimator-db")
         return subprocess.check_output(
-            ["docker", "compose", "exec", "-T", "db", "printenv", name],
-            text=True
+            ["docker", "exec", container_name, "printenv", name],
+            text=True,
         ).strip()
 
     def setting(env_name, container_name):
@@ -216,13 +226,40 @@ def get_database_settings():
     return settings
 
 
-def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
+def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS, apply=False):
     listings = read_csv(csv_name)
 
     if expected and len(listings) != expected:
         raise ValueError(
             f"Expected {expected} clean listings, found {len(listings)}"
         )
+    if not listings:
+        raise ValueError("The modeling dataset is empty. Run cleaning.prepare_modeling_dataset first.")
+
+    required_columns = {
+        "source_file", "external_id", "property_type", "district", "area_value",
+        "price_amount", "price_amount_original", "currency_original",
+        "exchange_rate_to_amd", "exchange_rate_date", "building_type",
+        "construction_type", "is_new_build", "renovation_condition",
+    }
+    missing = sorted(required_columns - set(listings[0]))
+    if missing:
+        raise ValueError(f"Modeling dataset is missing importer columns: {missing}")
+
+    keys = [(row["source_file"], row["external_id"]) for row in listings]
+    if len(keys) != len(set(keys)):
+        raise ValueError("Modeling dataset contains duplicate source_file/external_id keys.")
+
+    print(f"Validated modeling rows: {len(listings):,}")
+    print(f"Rows with building_type: {sum(bool(clean(row.get('building_type'))) for row in listings):,}")
+    print(f"Rows with construction_type: {sum(bool(clean(row.get('construction_type'))) for row in listings):,}")
+    print(f"Rows marked new build: {sum(boolean(row.get('is_new_build')) is True for row in listings):,}")
+    if not apply:
+        print("DRY RUN ONLY. No database connection or writes were made.")
+        print("After backup and migration, rerun with --apply to import.")
+        return
+
+    import psycopg
 
     settings = get_database_settings()
 
@@ -240,6 +277,28 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
 
     with psycopg.connect(**settings) as conn:
         with conn.cursor() as cur:
+
+            # Fail before any write if the additive building-feature migration
+            # has not been applied to the existing database.
+            cur.execute(
+                """
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = 'properties'
+                """
+            )
+            property_columns = {row[0] for row in cur.fetchall()}
+            required_property_columns = {
+                "construction_type", "construction_type_raw", "is_new_build",
+                "renovation_condition", "building_type",
+            }
+            missing_property_columns = sorted(required_property_columns - property_columns)
+            if missing_property_columns:
+                raise RuntimeError(
+                    "Apply database/migrations/20261213_building_features_and_ml_view.sql "
+                    f"before importing. Missing properties columns: {missing_property_columns}"
+                )
 
             # Load actual amenity IDs from the database.
             cur.execute("SELECT amenity_id, code FROM amenities")
@@ -350,10 +409,13 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
                             floor,
                             total_floors,
                             construction_type,
+                            construction_type_raw,
                             year_built,
-                            is_new_build
+                            is_new_build,
+                            renovation_condition,
+                            building_type
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         RETURNING property_id
                         """,
                         (
@@ -372,9 +434,12 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
                             ),
                             integer(row["floor"]),
                             integer(row["total_floors"]),
-                            clean(row["construction_type"]),
+                            clean(row.get("construction_type")),
+                            clean(row.get("construction_type_raw")),
                             integer(row["year_built"]),
                             boolean(row["is_new_build"]),
+                            clean(row.get("renovation_condition")),
+                            clean(row.get("building_type")),
                         )
                     )
 
@@ -404,8 +469,11 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
                             floor = COALESCE(%s, floor),
                             total_floors = COALESCE(%s, total_floors),
                             construction_type = COALESCE(%s, construction_type),
+                            construction_type_raw = COALESCE(%s, construction_type_raw),
                             year_built = COALESCE(%s, year_built),
-                            is_new_build = COALESCE(%s, is_new_build)
+                            is_new_build = COALESCE(%s, is_new_build),
+                            renovation_condition = COALESCE(%s, renovation_condition),
+                            building_type = COALESCE(%s, building_type)
                         WHERE property_id = %s
                         """,
                         (
@@ -422,9 +490,12 @@ def main(csv_name="yerevan_rentals_modeling.csv", expected=EXPECTED_LISTINGS):
                             integer(row["bathrooms"]),
                             integer(row["floor"]),
                             integer(row["total_floors"]),
-                            clean(row["construction_type"]),
+                            clean(row.get("construction_type")),
+                            clean(row.get("construction_type_raw")),
                             integer(row["year_built"]),
                             boolean(row["is_new_build"]),
+                            clean(row.get("renovation_condition")),
+                            clean(row.get("building_type")),
                             property_id,
                         )
                     )
@@ -681,10 +752,11 @@ if __name__ == "__main__":
                         help="file name inside data/processed/")
     parser.add_argument("--expected", type=int, default=EXPECTED_LISTINGS,
                         help="row count the file must have; 0 skips the check")
+    parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
 
     try:
-        main(args.csv, args.expected)
+        main(args.csv, args.expected, args.apply)
     except Exception as error:
         print(f"\nIMPORT FAILED: {error}")
         raise

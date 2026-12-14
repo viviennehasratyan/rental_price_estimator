@@ -275,3 +275,36 @@ ORDER BY table_name;
 \echo 'AUDIT FINISHED. Review sections 2, 5, 6, 7a, and 8 for hard failures.'
 \echo 'Sections 3 and 9 are diagnostic: nullable fields and overlapping attributes may be intentional.'
 \echo 'This script did not modify the database.'
+
+-- 11. Building-feature coverage (run after the additive building-feature migration).
+\echo ''
+\echo '11) BUILDING-FEATURE COVERAGE (REQUIRES BUILDING-FEATURE MIGRATION)'
+SELECT
+    COUNT(*) AS total_properties,
+    COUNT(building_type) AS with_building_type,
+    COUNT(construction_type) AS with_construction_type,
+    COUNT(*) FILTER (WHERE is_new_build IS TRUE) AS marked_new_build,
+    COUNT(renovation_condition) AS with_renovation_condition
+FROM properties;
+
+\echo '11a) Building type distribution'
+SELECT COALESCE(building_type, 'Unknown') AS building_type,
+       COUNT(*) AS property_count
+FROM properties
+GROUP BY building_type
+ORDER BY property_count DESC;
+
+\echo '11b) Construction type distribution'
+SELECT COALESCE(construction_type, 'Unknown') AS construction_type,
+       COUNT(*) AS property_count
+FROM properties
+GROUP BY construction_type
+ORDER BY property_count DESC;
+
+\echo '11c) ML training view coverage'
+SELECT COUNT(*) AS monthly_rental_training_rows,
+       COUNT(building_type) AS rows_with_building_type,
+       COUNT(construction_type) AS rows_with_construction_type,
+       COUNT(*) FILTER (WHERE is_new_build IS TRUE) AS rows_marked_new_build,
+       COUNT(price_amount) AS rows_with_amd_target
+FROM ml_rental_training_data;

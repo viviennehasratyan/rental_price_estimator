@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from cleaning.loader import load_all_data
+from cleaning.adapter import adapt_all
 from cleaning.normalizer import normalize_all
 
 
@@ -21,7 +22,7 @@ VALID_PRICE_STATUSES = {
     "upon_request", "not_provided"
 }
 
-VALID_CURRENCIES = {"AMD", "USD", "EUR"}
+VALID_CURRENCIES = {"AMD", "USD", "EUR", "RUB"}
 
 VALID_STATUSES = {
     "active", "inactive", "removed", "unknown"
@@ -311,8 +312,9 @@ def main():
     # 1. Load original records.
     raw_records = load_all_data()
 
-    # 2. Normalize records.
-    normalized_records, issues = normalize_all(raw_records)
+    # 2. Adapt all five source schemas, then normalize the common structure.
+    adapted_records = adapt_all(raw_records)
+    normalized_records, issues = normalize_all(adapted_records)
 
     # 3. Classify records.
         # 3. Classify records based on validation.
@@ -320,9 +322,18 @@ def main():
     review_records = []
     excluded_records = []
     master_records = []
+    duplicate_records = []
+    seen_listing_keys = set()
 
     for record in normalized_records:
         problems = validate_record(record)
+        source_key = (record.get("source"), str(record.get("external_id") or ""))
+        if source_key[0] and source_key[1]:
+            if source_key in seen_listing_keys:
+                problems.append("duplicate_source_external_id")
+                duplicate_records.append(record.copy())
+            else:
+                seen_listing_keys.add(source_key)
 
         if problems:
             classification = "review"
@@ -346,6 +357,7 @@ def main():
     write_csv("listings_review.csv", review_records)
     write_csv("listings_excluded.csv", excluded_records)
     write_csv("listings_master.csv", master_records)
+    write_csv("duplicate_listing_candidates.csv", duplicate_records)
     write_csv("listing_photos.csv", photos, [
         "source_file", "external_id", "image_url",
         "display_order", "is_primary"
@@ -379,6 +391,7 @@ def main():
         f"Review records: {len(review_records)}",
         f"Excluded records: {len(excluded_records)}",
         f"Master records: {len(master_records)}",
+        f"Duplicate listing candidates (preserved for review): {len(duplicate_records)}",
         f"Photo records: {len(photos)}",
         f"Amenity records: {len(amenities)}",
         f"Normalization issues: {len(issues)}",

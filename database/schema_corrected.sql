@@ -167,9 +167,12 @@ CREATE TABLE properties (
     total_floors SMALLINT,
 
     construction_type VARCHAR(50),
+    construction_type_raw VARCHAR(100),
     year_built SMALLINT,
 
     is_new_build BOOLEAN,
+    renovation_condition VARCHAR(50),
+    building_type VARCHAR(100),
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
