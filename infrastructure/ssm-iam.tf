@@ -39,3 +39,19 @@ resource "aws_iam_instance_profile" "ec2_ssm" {
     Environment = "dev"
   }
 }
+
+resource "aws_iam_role_policy" "ec2_read_db_secret" {
+  name = "project-aws-read-db-secret"
+  role = aws_iam_role.ec2_ssm.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = aws_db_instance.rental_estimator_db.master_user_secret[0].secret_arn
+      }
+    ]
+  })
+}
