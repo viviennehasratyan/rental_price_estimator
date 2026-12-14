@@ -37,7 +37,7 @@ export default function Risk() {
         )}
       </div>
 
-      <CheckListing districts={meta.data?.districts.map((d) => d.name) ?? []} usd={!!meta.data?.usd_rate_amd} />
+      <CheckListing districts={meta.data?.districts.map((d) => d.name) ?? []} usd={!!meta.data?.exchange_rate?.amd_per_usd} />
 
       <section className="mt-16">
         <div className="flex flex-wrap items-end gap-4 border-y border-line py-4">

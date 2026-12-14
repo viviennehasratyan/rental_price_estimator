@@ -117,10 +117,52 @@ export default function About() {
       </section>
 
       <section className="mx-auto max-w-[1320px] px-5 py-16 md:px-8">
+        <SectionLabel>Building characteristics</SectionLabel>
+        <div className="mt-6 grid gap-x-10 gap-y-4 text-slate md:grid-cols-2">
+          <p>
+            Each listing is classified from the words it actually uses — the structured construction field, the
+            title, the description and the URL slug. Missing wording stays unknown: a listing that never says
+            “նորակառույց” is not recorded as an old building. The standardized categories combine the construction
+            material with new-build status, so one choice on the estimator carries both signals.
+          </p>
+          <p>
+            The estimator offers only the categories the trained model has actually seen, each shown with how many
+            training listings back it. No category carries a fixed premium: whatever a building type is worth is
+            learned from the listings, and the model card reports what it added over the same model without it.
+          </p>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1320px] px-5 py-16 md:px-8">
+        <SectionLabel>Currency</SectionLabel>
+        <div className="mt-6 grid gap-x-10 gap-y-4 text-slate md:grid-cols-2">
+          <p>
+            Rents are stored, modelled and predicted in Armenian dram. US dollar figures are a display conversion
+            made with the Central Bank of Armenia’s official published rate, refreshed every 15 minutes and shown
+            with the date it is official for. The bank publishes once per business day, so a Friday rate is what you
+            see over a weekend.
+          </p>
+          <p>
+            Stored prices, price history and the model’s training target are never recalculated when the rate moves.
+            A rent advertised last month stays the amount that was asked. If the bank cannot be reached the app
+            keeps the last rate it fetched, then falls back to the reference rate the dataset was built with, and
+            says on screen which one is in use.
+          </p>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1320px] px-5 py-16 md:px-8">
         <SectionLabel>Limitations</SectionLabel>
         <ul className="mt-6 grid gap-x-10 gap-y-4 text-slate md:grid-cols-2">
           <li>Estimates depend on the quality of the listings; asking prices are not signed contract prices.</li>
-          <li>Condition, renovation, furniture and heating are mostly unavailable, so they are not in the model.</li>
+          <li>
+            Building type is in the model, but unevenly: about four listings in five state one, and nearly all of
+            those are new builds or stone buildings. Furniture and heating are not published at all.
+          </li>
+          <li>
+            Renovation condition is carried end to end but almost never stated in the listings, so it is not offered
+            as an input: a dropdown nobody could fill would suggest a precision the data does not have.
+          </li>
           <li>Rental markets change; the data is a single collection from December 2026, so no trend is shown.</li>
           <li>Districts and apartment types with few comparable listings give less reliable estimates, or none.</li>
           <li>Statistical anomalies are not proof of fraud or of a deliberately misleading listing.</li>

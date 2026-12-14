@@ -2,14 +2,23 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { HBar } from "../components/Charts";
 import { ErrorState, Loading, SectionLabel } from "../components/States";
-import { api, type EstimateInput, type EstimateResult, type Meta } from "../lib/api";
-import { amd, featureLabel, n, pct, perSqm, usd } from "../lib/format";
+import { api, type EstimateInput, type EstimateResult, type ExchangeRate, type Meta } from "../lib/api";
+import { NOT_SPECIFIED, amd, featureLabel, limitIn, n, pct, perSqm, rateFreshness, toAmd, toDisplay, usd } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
-type Form = { district: string; area: string; rooms: string; floor: string; total: string; price: string; currency: "AMD" | "USD" };
-const EMPTY: Form = { district: "", area: "", rooms: "", floor: "", total: "", price: "", currency: "AMD" };
+type Form = {
+  district: string;
+  area: string;
+  rooms: string;
+  floor: string;
+  total: string;
+  buildingType: string;
+  price: string;
+  currency: "AMD" | "USD";
+};
+const EMPTY: Form = { district: "", area: "", rooms: "", floor: "", total: "", buildingType: "", price: "", currency: "AMD" };
 
-function validate(f: Form): Partial<Record<keyof Form, string>> {
+function validate(f: Form, limits?: { rent_min_amd: number; rent_max_amd: number }, rate?: number | null): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
   if (!f.district) e.district = "Choose a district.";
@@ -25,7 +34,17 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (total != null && (!Number.isInteger(total) || total < 1 || total > 60)) e.total = "Total floors must be a whole number from 1 to 60.";
   if (floor != null && total != null && !e.floor && !e.total && floor > total) e.floor = "Floor cannot exceed the building's total floors.";
   const price = num(f.price);
-  if (price != null && (!Number.isFinite(price) || price <= 0)) e.price = "Price must be a positive number.";
+  if (price != null && (!Number.isFinite(price) || price <= 0)) {
+    e.price = "Price must be a positive number.";
+  } else if (price != null && limits) {
+    // The bounds are fixed in AMD; the figure on screen is checked against the
+    // AMD equivalent, so the same rent passes in either currency.
+    const inAmd = toAmd(price, f.currency, rate ?? null);
+    if (inAmd < limits.rent_min_amd)
+      e.price = `Monthly rent below ${limitIn(limits.rent_min_amd, f.currency, rate ?? null)} is not a plausible Yerevan rent. Check the amount and the currency.`;
+    else if (inAmd > limits.rent_max_amd)
+      e.price = `Monthly rent above ${limitIn(limits.rent_max_amd, f.currency, rate ?? null)} is not a plausible Yerevan rent. Check the amount and the currency.`;
+  }
   return e;
 }
 
@@ -37,8 +56,23 @@ export default function Estimator() {
   const [result, setResult] = useState<EstimateResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  const errors = validate(form);
+  const rate = meta.data?.exchange_rate ?? null;
+  const amdPerUsd = rate?.amd_per_usd ?? null;
+  const errors = validate(form, meta.data?.limits, amdPerUsd);
   const set = (k: keyof Form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  /** Switching currency converts the amount the user typed; it never silently
+   *  reinterprets $500 as 500 AMD. The conversion runs once off the entered
+   *  value, so switching back and forth does not compound rounding. */
+  const switchCurrency = (next: "AMD" | "USD") =>
+    setForm((f) => {
+      if (next === f.currency) return f;
+      const entered = f.price.trim() === "" ? null : Number(f.price);
+      if (entered == null || !Number.isFinite(entered) || !amdPerUsd) return { ...f, currency: next };
+      const inAmd = toAmd(entered, f.currency, amdPerUsd);
+      const shown = toDisplay(inAmd, next, amdPerUsd);
+      return { ...f, currency: next, price: next === "USD" ? shown.toFixed(2).replace(/\.?0+$/, "") : String(Math.round(shown)) };
+    });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -52,6 +86,8 @@ export default function Estimator() {
       rooms: form.rooms ? Number(form.rooms) : null,
       floor: form.floor ? Number(form.floor) : null,
       total_floors: form.total ? Number(form.total) : null,
+      building_type: form.buildingType || null,
+      renovation_condition: null,
       advertised_price: form.price ? Number(form.price) : null,
       currency: form.currency,
     };
@@ -111,8 +147,33 @@ export default function Estimator() {
                     <input className="field num" inputMode="numeric" value={form.total} onChange={(e) => set("total")(e.target.value)} aria-invalid={!!show("total")} placeholder="e.g. 9" />
                   </Field>
                 </div>
+              </Fieldset>
+
+              <Fieldset title="Building">
+                <Field label="Building type">
+                  <select
+                    className="field"
+                    value={form.buildingType}
+                    onChange={(e) => set("buildingType")(e.target.value)}
+                    disabled={!meta.data.model_uses_building_features}
+                  >
+                    <option value="">{NOT_SPECIFIED}</option>
+                    {meta.data.building_types.map((b) => (
+                      <option key={b.value} value={b.value}>
+                        {b.value}
+                        {b.training_rows != null ? ` (${n(b.training_rows)} listings)` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {form.buildingType && !meta.data.building_types.find((b) => b.value === form.buildingType)?.well_evidenced && (
+                  <p className="text-xs text-coral">
+                    Few listings of this type are in the training data, so it moves the estimate very little.
+                  </p>
+                )}
                 <p className="text-xs text-muted">
-                  Only these fields are used: they are the ones our data sources publish for almost every listing.
+                  Leave this as {NOT_SPECIFIED} when the listing does not say. The options are the categories the
+                  trained model has actually seen; the model learns what each is worth from the listings themselves.
                 </p>
               </Fieldset>
 
@@ -122,15 +183,23 @@ export default function Estimator() {
                     <input className="field num" inputMode="decimal" value={form.price} onChange={(e) => set("price")(e.target.value)} aria-invalid={!!show("price")} placeholder="e.g. 400000" />
                   </Field>
                   <Field label="Currency">
-                    <select className="field" value={form.currency} onChange={(e) => set("currency")(e.target.value)}>
+                    <select
+                      className="field"
+                      value={form.currency}
+                      onChange={(e) => switchCurrency(e.target.value as "AMD" | "USD")}
+                    >
                       <option value="AMD">AMD</option>
-                      <option value="USD" disabled={!meta.data.usd_rate_amd}>USD</option>
+                      <option value="USD" disabled={!amdPerUsd}>USD</option>
                     </select>
                   </Field>
                 </div>
-                {form.currency === "USD" && meta.data.usd_rate_amd && (
-                  <p className="text-xs text-muted">Converted at {meta.data.usd_rate_amd} AMD per USD, the rate stored with the listing data.</p>
+                {meta.data.limits && (
+                  <p className="text-xs text-muted">
+                    Accepted range: {limitIn(meta.data.limits.rent_min_amd, form.currency, amdPerUsd)} to{" "}
+                    {limitIn(meta.data.limits.rent_max_amd, form.currency, amdPerUsd)} per month.
+                  </p>
                 )}
+                {rate && <RateNote rate={rate} />}
               </Fieldset>
 
               {error && <ErrorState message={error} />}
@@ -162,6 +231,19 @@ export default function Estimator() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Where the rate came from, which day it is official for, and how fresh it is.
+ *  The same snapshot the backend converted with, so the two cannot disagree. */
+function RateNote({ rate }: { rate: ExchangeRate }) {
+  return (
+    <p className="text-xs text-muted">
+      1 USD = <span className="num font-semibold">{rate.amd_per_usd}</span> AMD · {rate.source}
+      {rate.effective_date ? ` · official for ${rate.effective_date}` : ""} ·{" "}
+      <span className={rate.is_fresh ? "" : "text-coral"}>{rateFreshness(rate.status, rate.is_fresh)}</span>
+      {rate.detail ? ` — ${rate.detail}` : ""}
+    </p>
   );
 }
 
@@ -219,7 +301,8 @@ function Placeholder({ meta }: { meta: Meta | null }) {
 
 function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
   const model = meta?.model;
-  const rate = r.usd_rate_amd;
+  // The snapshot the backend used for this very response, not a second lookup.
+  const rate = r.exchange_rate?.amd_per_usd ?? r.usd_rate_amd;
   const importance = useMemo(
     () => (model?.feature_importance ?? []).filter((f) => f.importance > 0).map((f) => ({ label: featureLabel[f.feature] ?? f.feature, value: f.importance })),
     [model],
@@ -255,6 +338,7 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-coral">Estimated fair monthly rent</p>
           <p className="text-xs text-paper/50">
             {r.input.district} · {r.input.area_sqm} m²{r.input.rooms ? ` · ${r.input.rooms} rooms` : ""}
+            {` · ${r.input.building_type ?? NOT_SPECIFIED}`}
           </p>
         </div>
         <p className="num mt-4 font-display text-5xl md:text-7xl">{amd(e.estimate_amd)}</p>
@@ -338,6 +422,13 @@ function Result({ r, meta }: { r: EstimateResult; meta: Meta | null }) {
             {model && <Row k="Training listings" v={n(model.data.rows_used)} />}
             {model && <Row k={`Listings in ${r.input.district}`} v={n(model.district_counts[r.input.district])} />}
             {model && <Row k="Test MAE / R²" v={`${amd(model.validation.test.mae_amd)} / ${model.validation.test.r2.toFixed(2)}`} />}
+            <Row k="Building type used" v={r.input.building_type ?? NOT_SPECIFIED} />
+            {r.exchange_rate && (
+              <Row
+                k="USD rate applied"
+                v={`${r.exchange_rate.amd_per_usd} (${rateFreshness(r.exchange_rate.status, r.exchange_rate.is_fresh)})`}
+              />
+            )}
           </dl>
           <p className="mt-4 text-xs text-muted">
             Estimates are informational and depend on the data collected in December 2026. <Link to="/about" className="underline">Methodology and limitations</Link>
@@ -359,12 +450,13 @@ function Comparables({ r }: { r: EstimateResult }) {
       </p>
       {r.comparables.length > 0 && (
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[620px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b-2 border-navy text-xs uppercase tracking-wider text-slate">
               <tr>
                 <th className="py-2 pr-3 font-semibold">Area</th>
                 <th className="py-2 pr-3 font-semibold">Rooms</th>
                 <th className="py-2 pr-3 font-semibold">Floor</th>
+                <th className="py-2 pr-3 font-semibold">Building</th>
                 <th className="py-2 pr-3 text-right font-semibold">Monthly rent</th>
                 <th className="py-2 pr-3 text-right font-semibold">Per m²</th>
                 <th className="py-2 font-semibold">Source</th>
@@ -376,6 +468,7 @@ function Comparables({ r }: { r: EstimateResult }) {
                   <td className="py-2.5 pr-3">{c.area_sqm} m²</td>
                   <td className="py-2.5 pr-3">{c.rooms ?? "—"}</td>
                   <td className="py-2.5 pr-3">{c.floor ? `${c.floor}${c.total_floors ? ` / ${c.total_floors}` : ""}` : "—"}</td>
+                  <td className="py-2.5 pr-3 text-xs">{c.building_type ?? "—"}</td>
                   <td className="py-2.5 pr-3 text-right font-semibold">
                     {amd(c.rent_amd)}
                     {c.currency_original && c.currency_original !== "AMD" && (

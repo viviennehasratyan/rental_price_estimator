@@ -21,6 +21,36 @@ export const featureLabel: Record<string, string> = {
   floor: "Floor",
   total_floors: "Building height",
   floor_ratio: "Floor position in building",
+  building_type: "Building type",
+  construction_type: "Construction material",
+  is_new_build: "New build",
+  renovation_condition: "Renovation condition",
+};
+
+/** The label used in the UI for "the listing does not say". */
+export const NOT_SPECIFIED = "Not specified";
+
+/** Convert a figure the app holds in AMD for display in the chosen currency.
+ *  Conversion happens once, from the stored AMD value, so repeated switching
+ *  never compounds a rounding error. */
+export const toDisplay = (amdValue: number, currency: "AMD" | "USD", rate: number | null) =>
+  currency === "USD" && rate ? amdValue / rate : amdValue;
+
+/** The reverse, for a figure the user typed in the chosen currency. */
+export const toAmd = (entered: number, currency: "AMD" | "USD", rate: number | null) =>
+  currency === "USD" && rate ? entered * rate : entered;
+
+/** A rent bound expressed in whatever currency is on screen. */
+export const limitIn = (amdValue: number, currency: "AMD" | "USD", rate: number | null) => {
+  const v = toDisplay(amdValue, currency, rate);
+  return currency === "USD" ? `$${int.format(Math.round(v))}` : `${int.format(Math.round(v))} AMD`;
+};
+
+/** How current the published rate is, in words. */
+export const rateFreshness = (status: string, isFresh: boolean) => {
+  if (status === "dataset") return "historical reference rate";
+  if (status === "cached") return isFresh ? "cached" : "cached, not refreshed recently";
+  return "live";
 };
 
 export const categoryLabel: Record<string, string> = {
