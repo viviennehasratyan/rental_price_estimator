@@ -15,6 +15,12 @@ if str(ML_ENGINE_PATH) not in sys.path:
 
 MODEL_DIR = Path(os.getenv("MODEL_DIR", ML_ENGINE_PATH / "models"))
 
+# Where the market dataset comes from: "postgres" (default) or "csv". The CSV
+# path lets the API run against the committed cleaned dataset when no database
+# is reachable - local checks, CI and the Docker image's smoke test.
+MARKET_DATA_SOURCE = os.getenv("MARKET_DATA_SOURCE", "postgres").strip().lower()
+MARKET_CSV = Path(os.getenv("MARKET_CSV", REPO_ROOT / "data" / "processed" / "yerevan_rentals_modeling.csv"))
+
 # Seconds to keep the market dataset in memory before reloading from PostgreSQL.
 MARKET_CACHE_SECONDS = int(os.getenv("MARKET_CACHE_SECONDS", "600"))
 
