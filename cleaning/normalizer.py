@@ -2,6 +2,14 @@ from urllib.parse import urlparse
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
+from cleaning.building_features import (
+    combined_listing_text,
+    infer_new_build,
+    infer_building_type,
+    infer_renovation_condition,
+    normalize_construction_type,
+)
+
 
 # --------------------------------------------------
 # DISTRICT MAPPING
@@ -459,10 +467,27 @@ def normalize_record(record):
                 "rooms_inferred_from_studio_text"
             )
 
-    # Boolean fields.
+    # Building features. Preserve source wording separately, while exposing
+    # standardized English categories to PostgreSQL and the ML pipeline.
+    listing_text = combined_listing_text(record)
 
-    cleaned["is_new_build"] = to_boolean(
-        record.get("is_new_build")
+    raw_construction_type = clean_text(record.get("construction_type"))
+    cleaned["construction_type_raw"] = raw_construction_type
+    cleaned["construction_type"] = normalize_construction_type(
+        raw_construction_type,
+        listing_text,
+    )
+
+    cleaned["is_new_build"] = infer_new_build(
+        to_boolean(record.get("is_new_build")),
+        listing_text,
+    )
+
+    cleaned["renovation_condition"] = infer_renovation_condition(
+        listing_text
+    )
+    cleaned["building_type"] = infer_building_type(
+        raw_construction_type, cleaned["is_new_build"], listing_text
     )
 
     # Text fields.
@@ -471,7 +496,6 @@ def normalize_record(record):
         "address",
         "title",
         "description",
-        "construction_type",
         "currency",
         "price_status",
         "price_original_text",

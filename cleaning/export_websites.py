@@ -39,6 +39,12 @@ OUTPUT_COLUMNS = [
     "transaction_type_raw",
     "rental_period_raw",
     "area_unit_raw",
+    "construction_type",
+    "construction_type_raw",
+    "is_new_build",
+    "renovation_condition",
+    "building_type",
+    "year_built",
 ]
 
 
@@ -62,19 +68,21 @@ def main():
     records = load_all_data()
     normalized, issues = normalize_all(records)
 
-    for source in ("wse.am", "kvartal.am"):
+    for source in ("wse", "kvartal"):
         source_records = [
             record
             for record in normalized
             if record.get("source_file") == source
         ]
 
+        legacy_folder = {"wse": "wse.am", "kvartal": "kvartal.am"}[source]
+        legacy_filename = {"wse": "wse_am", "kvartal": "kvartal_am"}[source]
         output_path = (
             PROJECT_ROOT
             / "data"
             / "processed"
-            / source
-            / f"{source.replace('.', '_')}_yerevan_rentals_cleaned.csv"
+            / legacy_folder
+            / f"{legacy_filename}_yerevan_rentals_cleaned.csv"
         )
 
         export_csv(source_records, output_path, OUTPUT_COLUMNS)
@@ -82,7 +90,7 @@ def main():
     website_issues = []
 
     for issue in issues:
-        if issue["source"] in {"wse.am", "kvartal.am"}:
+        if issue["source"] in {"wse", "kvartal"}:
             matching_record = next(
                 (
                     record
