@@ -1,0 +1,4 @@
+# Synthetic robots.txt for the offline demo site.
+User-agent: *
+Allow: /
+Disallow: /admin/

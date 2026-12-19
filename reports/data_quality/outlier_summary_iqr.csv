@@ -1,0 +1,4 @@
+variable,lower_threshold,upper_threshold,outlier_count,missing_count
+price_amount,50000.0,770000.0,1291,0
+area_value,5.0,141.0,629,0
+price_per_sqm,1127.819548872179,10751.879699248122,493,0

@@ -1,0 +1,73 @@
+DATA QUALITY REPORT
+==================================================
+Raw records loaded: 15386
+Clean records: 15371
+Review records: 15
+Excluded records: 0
+Master records: 15386
+Duplicate listing candidates (preserved for review): 6
+Photo records: 67
+Amenity records: 66
+Normalization issues: 105
+
+RECORDS BY SOURCE AND CLASSIFICATION
+bnakaran - clean: 53
+bnakaran - review: 5
+estate - clean: 63
+estate - review: 4
+kvartal - clean: 96
+list - clean: 15001
+list - review: 6
+wse - clean: 158
+
+REVIEW REASONS
+duplicate_source_external_id: 6
+missing_or_invalid_rental_period: 5
+not_a_rental_listing: 4
+
+NORMALIZATION ISSUE SUMMARY
+invalid_published_date_format: 7
+missing_or_unrecognized_rental_period: 6
+published_date_inferred_from_scrape_date: 2
+rental_period_extracted_from_description: 1
+rooms_inferred_from_studio_text: 89
+
+NULL VALUES IN CLEAN DATA
+scraped_at: 15000
+retrieval_status: 15255
+final_url: 15255
+published_at: 15308
+title: 308
+description: 307
+district: 418
+address: 15093
+bedrooms: 15311
+bathrooms: 15310
+floor: 27
+total_floors: 27
+construction_type: 12948
+year_built: 15371
+is_new_build: 5540
+latitude: 15370
+longitude: 15370
+price_amount: 1
+currency: 1
+amenities: 15309
+image_urls: 15308
+image_positions: 15308
+primary_image_url: 15371
+parse_warnings: 15370
+source_specific: 15255
+published_at_raw: 15307
+district_raw: 418
+rental_period_raw: 1
+construction_type_raw: 15310
+renovation_condition: 15306
+building_type: 3240
+review_reasons: 15371
+price: 116
+area_sqm: 116
+location_text: 371
+raw_text: 371
+original_price: 15116
+price_period: 15116
