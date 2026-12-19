@@ -1,0 +1,5 @@
+pandas>=2.2
+psycopg[binary]>=3.2
+pytest>=8.0
+python-dotenv>=1.0
+Scrapy==2.20.0
