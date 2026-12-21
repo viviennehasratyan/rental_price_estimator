@@ -1,0 +1,182 @@
+---
+# Deploy RentScope (backend + web) to EC2 hosts from ECR.
+#
+#   ansible-playbook -i inventory.ini site.yml --ask-vault-pass
+#   ansible-playbook -i inventory.ini site.yml --ask-vault-pass -e apply_schema=true   # first deploy only
+#   ansible-playbook -i inventory.ini site.yml --ask-vault-pass -e image_tag=1.2.3
+#
+# db_password comes from an encrypted vault file (see vault_db_password below), never from this file.
+
+- name: Deploy RentScope to EC2 hosts from ECR
+  hosts: ec2_app
+  become: true            # needed for /opt, dnf, systemd and docker
+  gather_facts: true
+
+  vars:
+    aws_region: eu-north-1
+    aws_account_id: "977989888038"
+    ecr_registry: "{{ aws_account_id }}.dkr.ecr.{{ aws_region }}.amazonaws.com"
+    image_tag: latest
+    app_dir: /opt/rentscope
+
+    compose_version: "v2.29.7"
+    compose_arch: "{{ ansible_facts['architecture'] }}"    # x86_64 or aarch64, matches release file names
+
+    rds_host: "rental-estimator-db.cbyqwsw6o5kn.eu-north-1.rds.amazonaws.com"   # <-- replace
+    rds_port: "5432"
+    rds_db_name: "rental_estimator"
+    rds_db_user: "rental_user"
+    rds_sslmode: "require"
+    # Put in group_vars/ec2_app/vault.yml (ansible-vault encrypt) :  vault_db_password: "..."
+    db_password: "{{ vault_db_password | mandatory }}"
+
+    # Schema is loaded only when you ask for it, from one host only.
+    apply_schema: false
+    db_primary_host: app_primary_a
+    schema_file: "{{ playbook_dir }}/../database/schema_corrected.sql"
+    compose_file: "{{ playbook_dir }}/docker-compose.prod.yml"
+
+    compose_cmd: "docker compose --env-file {{ app_dir }}/.env -f {{ app_dir }}/docker-compose.prod.yml"
+
+  tasks:
+    - name: Create app and db directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/db"
+
+    - name: Install Docker (Amazon Linux 2023)
+      ansible.builtin.dnf:
+        name: docker
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Install PostgreSQL client on the schema host only
+      ansible.builtin.dnf:
+        name: postgresql17
+        state: present
+      when:
+        - ansible_facts['os_family'] == "RedHat"
+        - inventory_hostname == db_primary_host
+        - apply_schema | bool
+
+    - name: Enable and start Docker daemon
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    # AL2023's "docker" package does NOT include "docker compose" (v2 plugin).
+    - name: Create Docker CLI plugin directory
+      ansible.builtin.file:
+        path: /usr/local/lib/docker/cli-plugins
+        state: directory
+        mode: "0755"
+
+    - name: Install Docker Compose v2 plugin
+      ansible.builtin.get_url:
+        url: "https://github.com/docker/compose/releases/download/{{ compose_version }}/docker-compose-linux-{{ compose_arch }}"
+        dest: /usr/local/lib/docker/cli-plugins/docker-compose
+        mode: "0755"
+
+    # AL2023 AMIs ship AWS CLI v2. Fail early with a clear message if it is missing.
+    - name: Check that the AWS CLI is installed
+      ansible.builtin.command: aws --version
+      changed_when: false
+
+    - name: Copy production Compose file
+      ansible.builtin.copy:
+        src: "{{ compose_file }}"
+        dest: "{{ app_dir }}/docker-compose.prod.yml"
+        mode: "0644"
+
+    - name: Render {{ app_dir }}/.env
+      no_log: true
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+        content: |
+          ECR_REGISTRY={{ ecr_registry }}
+          IMAGE_TAG={{ image_tag }}
+          DB_HOST={{ rds_host }}
+          DB_PORT={{ rds_port }}
+          DB_NAME={{ rds_db_name }}
+          DB_USER={{ rds_db_user }}
+          DB_PASSWORD='{{ db_password }}'
+          DB_SSLMODE={{ rds_sslmode }}
+          SHOW_LISTING_LINKS=false
+          LOG_LEVEL=INFO
+
+    - name: Load database schema (one host, only with -e apply_schema=true)
+      when:
+        - apply_schema | bool
+        - inventory_hostname == db_primary_host
+      block:
+        - name: Copy schema_corrected.sql
+          ansible.builtin.copy:
+            src: "{{ schema_file }}"
+            dest: "{{ app_dir }}/db/schema_corrected.sql"
+            mode: "0644"
+
+        # The password is passed only via the PGPASSWORD environment variable, so it is
+        # not part of the command line or of the error output printed on failure.
+        - name: Apply schema to RDS
+          ansible.builtin.command:
+            argv:
+              - psql
+              - "host={{ rds_host }} port={{ rds_port }} dbname={{ rds_db_name }} user={{ rds_db_user }} sslmode={{ rds_sslmode }}"
+              - -v
+              - ON_ERROR_STOP=1
+              - -f
+              - "{{ app_dir }}/db/schema_corrected.sql"
+          environment:
+            PGPASSWORD: "{{ db_password }}"
+          changed_when: true
+
+    - name: Login to ECR
+      ansible.builtin.shell: |
+        set -o pipefail
+        aws ecr get-login-password --region "{{ aws_region }}" | \
+          docker login --username AWS --password-stdin "{{ ecr_registry }}"
+      args:
+        executable: /bin/bash
+      no_log: true
+      changed_when: false
+
+    - name: Pull images
+      ansible.builtin.command: "{{ compose_cmd }} pull"
+      changed_when: true
+
+    - name: Start stack
+      ansible.builtin.command: "{{ compose_cmd }} up -d --remove-orphans"
+      changed_when: true
+
+    - name: Verify local health endpoint
+      block:
+        - name: Wait for /api/health
+          ansible.builtin.uri:
+            url: http://127.0.0.1:8080/api/health
+            status_code: 200
+          register: health_check
+          retries: 15
+          delay: 4
+          until: health_check.status == 200
+      rescue:
+        - name: Collect container status and logs
+          ansible.builtin.shell: |
+            {{ compose_cmd }} ps
+            {{ compose_cmd }} logs --tail 60
+          register: failure_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Show logs
+          ansible.builtin.debug:
+            var: failure_logs.stdout_lines
+
+        - name: Fail the play
+          ansible.builtin.fail:
+            msg: "Health check failed on {{ inventory_hostname }}. Logs are printed above."
