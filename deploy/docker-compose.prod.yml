@@ -1,0 +1,23 @@
+services:
+  backend:
+    image: ${ECR_REGISTRY}/rentscope-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - /opt/rentscope/.env
+    volumes:
+      - fx_cache:/app/fx
+    expose:
+      - "8000"
+
+  web:
+    image: ${ECR_REGISTRY}/rentscope-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_UPSTREAM: http://backend:8000
+    ports:
+      - "8080:8080"
+
+volumes:
+  fx_cache:

@@ -18,6 +18,30 @@ data "aws_ami" "amazon_linux" {
   }
 }
 
+resource "aws_iam_role_policy" "ec2_ssm_stage_bucket" {
+  name = "project-aws-ec2-ssm-stage-bucket"
+  role = aws_iam_role.ec2_ssm.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:ListBucket",
+        ]
+        Resource = [
+          aws_s3_bucket.ansible_ssm_stage.arn,
+          "${aws_s3_bucket.ansible_ssm_stage.arn}/*",
+        ]
+      }
+    ]
+  })
+}
+
 resource "aws_instance" "app_primary_a" {
   ami                    = data.aws_ami.amazon_linux.id
   instance_type          = "t3.micro"

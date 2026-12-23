@@ -30,3 +30,11 @@ output "rds-az" {
 output "db_secret_arn" {
   value = aws_db_instance.rental_estimator_db.master_user_secret[0].secret_arn
 }
+
+output "ecr_repository_urls" {
+  value = { for k, r in aws_ecr_repository.app : k => r.repository_url }
+}
+
+output "ansible_ssm_bucket_name" {
+  value = aws_s3_bucket.ansible_ssm_stage.bucket
+}

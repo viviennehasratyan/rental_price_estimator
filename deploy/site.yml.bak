@@ -1,0 +1,306 @@
+# ---
+# - name: Provision EC2 hosts, apply RDS schema, and deploy RentScope from ECR
+#   hosts: ec2_app
+#   gather_facts: true
+
+#   vars:
+#     aws_region: eu-north-1
+#     aws_account_id: "977989888038"
+#     ecr_registry: "{{ aws_account_id }}.dkr.ecr.{{ aws_region }}.amazonaws.com"
+#     image_tag: latest
+#     app_dir: /opt/rentscope
+
+#     rds_host: "YOUR-RDS-ENDPOINT.eu-north-1.rds.amazonaws.com"
+#     rds_port: "5432"
+#     rds_db_name: "rentscope_schema_test"
+#     rds_db_user: "rental_user"
+#     rds_sslmode: "require"
+#     db_secret_arn: "YOUR-MASTER-USER-SECRET-ARN"
+
+#     schema_file: "{{ playbook_dir }}/../database/schema_corrected.sql"
+#     compose_file: "{{ playbook_dir }}/docker-compose.prod.yml"
+
+#   tasks:
+#     - name: Create app and db directories
+#       ansible.builtin.file:
+#         path: "{{ item }}"
+#         state: directory
+#         mode: "0755"
+#       loop:
+#         - "{{ app_dir }}"
+#         - "{{ app_dir }}/db"
+
+#     - name: Install Docker, AWS CLI, and PostgreSQL client (AL2023)
+#       ansible.builtin.dnf:
+#         name:
+#           - docker
+#           - awscli
+#           - postgresql17
+#         state: present
+#       when: ansible_os_family == "RedHat"
+
+#     - name: Enable and start Docker daemon
+#       ansible.builtin.systemd:
+#         name: docker
+#         state: started
+#         enabled: true
+
+#     - name: Copy production Compose file
+#       ansible.builtin.copy:
+#         src: "{{ compose_file }}"
+#         dest: "{{ app_dir }}/docker-compose.prod.yml"
+#         mode: "0644"
+
+#     - name: Copy schema_corrected.sql to primary EC2 only
+#       ansible.builtin.copy:
+#         src: "{{ schema_file }}"
+#         dest: "{{ app_dir }}/db/schema_corrected.sql"
+#         mode: "0644"
+#       delegate_to: app_primary_a
+#       run_once: true
+
+#     - name: Apply schema to RDS once if listings table does not exist
+#       ansible.builtin.shell: |
+#         set -euo pipefail
+#         DB_PASS=$(aws secretsmanager get-secret-value \
+#           --region "{{ aws_region }}" \
+#           --secret-id "{{ db_secret_arn }}" \
+#           --query SecretString --output text | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("password") or d.get("DB_PASSWORD"))')
+#         export PGPASSWORD="$DB_PASS"
+
+#         EXISTS=$(psql -h "{{ rds_host }}" -p "{{ rds_port }}" -U "{{ rds_db_user }}" -d "{{ rds_db_name }}" -tAc \
+#           "SELECT to_regclass('public.listings');")
+#         if [ -z "$EXISTS" ]; then
+#           psql -v ON_ERROR_STOP=1 -h "{{ rds_host }}" -p "{{ rds_port }}" -U "{{ rds_db_user }}" -d "{{ rds_db_name }}" \
+#             -f "{{ app_dir }}/db/schema_corrected.sql"
+#         fi
+#       delegate_to: app_primary_a
+#       run_once: true
+#       changed_when: false
+
+#     - name: Render /opt/rentscope/.env from Secrets Manager
+#       ansible.builtin.shell: |
+#         set -euo pipefail
+#         DB_PASS=$(aws secretsmanager get-secret-value \
+#           --region "{{ aws_region }}" \
+#           --secret-id "{{ db_secret_arn }}" \
+#           --query SecretString --output text | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("password") or d.get("DB_PASSWORD"))')
+
+#         cat > "{{ app_dir }}/.env" <<EOF
+#         ECR_REGISTRY={{ ecr_registry }}
+#         IMAGE_TAG={{ image_tag }}
+#         DB_HOST={{ rds_host }}
+#         DB_PORT={{ rds_port }}
+#         DB_NAME={{ rds_db_name }}
+#         DB_USER={{ rds_db_user }}
+#         DB_PASSWORD=${DB_PASS}
+#         DB_SSLMODE={{ rds_sslmode }}
+#         SHOW_LISTING_LINKS=false
+#         LOG_LEVEL=INFO
+#         EOF
+#         chmod 600 "{{ app_dir }}/.env"
+#       changed_when: true
+
+#     - name: Login to ECR, pull images, and start stack
+#       ansible.builtin.shell: |
+#         set -euo pipefail
+#         set -a
+#         source "{{ app_dir }}/.env"
+#         set +a
+
+#         aws ecr get-login-password --region "{{ aws_region }}" | \
+#           docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+
+#         docker compose -f "{{ app_dir }}/docker-compose.prod.yml" pull
+#         docker compose -f "{{ app_dir }}/docker-compose.prod.yml" up -d --remove-orphans
+#       changed_when: true
+
+#     - name: Verify local health endpoint
+#       ansible.builtin.shell: |
+#         set -euo pipefail
+#         curl -sf http://127.0.0.1:8080/api/health >/dev/null
+#       retries: 10
+#       delay: 3
+#       register: health_check
+#       until: health_check.rc == 0
+
+
+---
+# Deploy RentScope to EC2 hosts in eu-north-1 using Docker Compose and ECR.
+- name: Provision EC2 hosts, apply RDS schema, and deploy RentScope from ECR
+  hosts: ec2_app
+  gather_facts: true # Required so ansible_os_family is populated for dnf.
+
+  vars:
+    aws_region: eu-north-1
+    aws_account_id: "977989888038"
+    ecr_registry: "{{ aws_account_id }}.dkr.ecr.{{ aws_region }}.amazonaws.com"
+    image_tag: latest
+    app_dir: /opt/rentscope
+
+    # Replace these two placeholders with real values before enabling DB/Secrets Manager tasks.
+    rds_host: "YOUR-RDS-ENDPOINT.eu-north-1.rds.amazonaws.com"
+    rds_port: "5432"
+    rds_db_name: "rentscope_schema_test"
+    rds_db_user: "rental_user"
+    rds_sslmode: "require"
+    db_secret_arn: "YOUR-MASTER-USER-SECRET-ARN"
+
+    schema_file: "{{ playbook_dir }}/../database/schema_corrected.sql"
+    compose_file: "{{ playbook_dir }}/docker-compose.prod.yml"
+
+  tasks:
+    # Ensure base app and SQL staging folders exist on every target host.
+    - name: Create app and db directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ app_dir }}"
+        - "{{ app_dir }}/db"
+
+    # Install container runtime, AWS CLI, and psql client on Amazon Linux 2023.
+    - name: Install Docker, AWS CLI, and PostgreSQL client (AL2023)
+      ansible.builtin.dnf:
+        name:
+          - docker
+          - awscli
+          - postgresql17
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # Start Docker immediately and keep it enabled across reboots.
+    - name: Enable and start Docker daemon
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    # Stage the Compose definition used to pull ECR images and run containers.
+    - name: Copy production Compose file
+      ansible.builtin.copy:
+        src: "{{ compose_file }}"
+        dest: "{{ app_dir }}/docker-compose.prod.yml"
+        mode: "0644"
+
+    # Stage schema_corrected.sql only on primary so it's available if applied later.
+    - name: Copy schema_corrected.sql to primary EC2 only
+      ansible.builtin.copy:
+        src: "{{ schema_file }}"
+        dest: "{{ app_dir }}/db/schema_corrected.sql"
+        mode: "0644"
+      delegate_to: app_primary_a
+      run_once: true
+
+    # Skipped intentionally: avoids Secrets Manager AccessDeniedException on placeholder ARN.
+    # Re-enable once db_secret_arn, rds_host, and EC2 IAM permissions are configured.
+    # - name: Apply schema to RDS once if listings table does not exist
+    #   ansible.builtin.shell: |
+    #     set -euo pipefail
+    #     DB_PASS=$(aws secretsmanager get-secret-value \
+    #       --region "{{ aws_region }}" \
+    #       --secret-id "{{ db_secret_arn }}" \
+    #       --query SecretString --output text | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("password") or d.get("DB_PASSWORD"))')
+    #     export PGPASSWORD="$DB_PASS"
+    #
+    #     EXISTS=$(psql -h "{{ rds_host }}" -p "{{ rds_port }}" -U "{{ rds_db_user }}" -d "{{ rds_db_name }}" -tAc \
+    #       "SELECT to_regclass('public.listings');")
+    #     if [ -z "$EXISTS" ]; then
+    #       psql -v ON_ERROR_STOP=1 -h "{{ rds_host }}" -p "{{ rds_port }}" -U "{{ rds_db_user }}" -d "{{ rds_db_name }}" \
+    #         -f "{{ app_dir }}/db/schema_corrected.sql"
+    #     fi
+    #   delegate_to: app_primary_a
+    #   run_once: true
+    #   changed_when: false
+
+    # Write restricted .env consumed by Docker Compose; still requires Secrets Manager access.
+    - name: Render /opt/rentscope/.env from Secrets Manager
+      ansible.builtin.shell: |
+        set -euo pipefail
+        DB_PASS=$(aws secretsmanager get-secret-value \
+          --region "{{ aws_region }}" \
+          --secret-id "{{ db_secret_arn }}" \
+          --query SecretString --output text | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("password") or d.get("DB_PASSWORD"))')
+
+        cat > "{{ app_dir }}/.env" <<EOF
+        ECR_REGISTRY={{ ecr_registry }}
+        IMAGE_TAG={{ image_tag }}
+        DB_HOST={{ rds_host }}
+        DB_PORT={{ rds_port }}
+        DB_NAME={{ rds_db_name }}
+        DB_USER={{ rds_db_user }}
+        DB_PASSWORD=${DB_PASS}
+        DB_SSLMODE={{ rds_sslmode }}
+        SHOW_LISTING_LINKS=false
+        LOG_LEVEL=INFO
+        EOF
+        chmod 600 "{{ app_dir }}/.env"
+      changed_when: true
+
+    # Authenticate to ECR using the EC2 instance role, pull images, and start services.
+    - name: Login to ECR, pull images, and start stack
+      ansible.builtin.shell: |
+        set -euo pipefail
+        set -a
+        source "{{ app_dir }}/.env"
+        set +a
+
+        aws ecr get-login-password --region "{{ aws_region }}" | \
+          docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+
+        docker compose -f "{{ app_dir }}/docker-compose.prod.yml" pull
+        docker compose -f "{{ app_dir }}/docker-compose.prod.yml" up -d --remove-orphans
+      changed_when: true
+
+    # Poll nginx/API health locally before declaring the host deployment complete.
+    - name: Verify local health endpoint
+      ansible.builtin.shell: |
+        set -euo pipefail
+        curl -sf http://127.0.0.1:8080/api/health >/dev/null
+      retries: 10
+      delay: 3
+      register: health_check
+      until: health_check.rc == 0
+
+      # Skipped intentionally: avoids Secrets Manager GetSecretValue when passing db_password manually.
+    # - name: Render /opt/rentscope/.env from Secrets Manager
+    #   ansible.builtin.shell: |
+    #     set -euo pipefail
+    #     DB_PASS=$(aws secretsmanager get-secret-value \
+    #       --region "{{ aws_region }}" \
+    #       --secret-id "{{ db_secret_arn }}" \
+    #       --query SecretString --output text | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("password") or d.get("DB_PASSWORD"))')
+    #
+    #     cat > "{{ app_dir }}/.env" <<EOF
+    #     ECR_REGISTRY={{ ecr_registry }}
+    #     IMAGE_TAG={{ image_tag }}
+    #     DB_HOST={{ rds_host }}
+    #     DB_PORT={{ rds_port }}
+    #     DB_NAME={{ rds_db_name }}
+    #     DB_USER={{ rds_db_user }}
+    #     DB_PASSWORD=${DB_PASS}
+    #     DB_SSLMODE={{ rds_sslmode }}
+    #     SHOW_LISTING_LINKS=false
+    #     LOG_LEVEL=INFO
+    #     EOF
+    #     chmod 600 "{{ app_dir }}/.env"
+    #   changed_when: true
+
+    # Write .env directly from manually supplied variables without calling Secrets Manager.
+    - name: Render /opt/rentscope/.env manually
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+        no_log: true
+        content: |
+          ECR_REGISTRY={{ ecr_registry }}
+          IMAGE_TAG={{ image_tag }}
+          DB_HOST={{ rds_host }}
+          DB_PORT={{ rds_port }}
+          DB_NAME={{ rds_db_name }}
+          DB_USER={{ rds_db_user }}
+          DB_PASSWORD={{ db_password }}
+          DB_SSLMODE={{ rds_sslmode }}
+          SHOW_LISTING_LINKS=false
+          LOG_LEVEL=INFO
